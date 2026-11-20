@@ -17,3 +17,4 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: astral-sh/setup-uv@v6
       - run: uv run --only-dev --locked prek run --all-files --show-diff-on-failure
+      - run: cargo publish --dry-run --locked -p napkin-profile -p napkin

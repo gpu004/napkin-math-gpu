@@ -466,7 +466,7 @@ cost per token. Try each on paper first.
 ## Usage
 
 ```sh
-cargo install --path crates/napkin
+cargo install napkin --locked
 
 napkin gpus                                       # profiles and their basis
 napkin table --gpu h100                           # the tables above

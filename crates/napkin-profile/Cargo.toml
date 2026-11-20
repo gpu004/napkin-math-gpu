@@ -1,7 +1,10 @@
 [package]
 name = "napkin-profile"
+version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "Shared GPU measurement, hardware profile, and collective evidence types for napkin"
 
 [lints]
 workspace = true

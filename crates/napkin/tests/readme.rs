@@ -5,7 +5,7 @@ use std::process::Command;
 
 #[test]
 fn readme_napkin_blocks_match_renderers() {
-    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))
+    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))
         .expect("README.md must exist at the repo root");
     let h100 = profile::find("h100").unwrap();
     let all = profile::builtin();
@@ -42,9 +42,8 @@ fn readme_napkin_blocks_match_renderers() {
 
 #[test]
 fn validation_report_matches_cli_output() {
-    let expected =
-        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../VALIDATION.md"))
-            .expect("VALIDATION.md must exist at the repo root");
+    let expected = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/VALIDATION.md"))
+        .expect("VALIDATION.md must exist at the repo root");
     let output = Command::new(env!("CARGO_BIN_EXE_napkin"))
         .arg("validate")
         .output()
@@ -59,8 +58,7 @@ fn validation_report_matches_cli_output() {
 
 #[test]
 fn validation_estimate_examples_match_cli_output() -> Result<(), Box<dyn std::error::Error>> {
-    let report =
-        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../VALIDATION.md"))?;
+    let report = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/VALIDATION.md"))?;
     let lines = report.lines().collect::<Vec<_>>();
     let mut examples = 0;
     for (index, line) in lines.iter().enumerate() {
@@ -95,7 +93,7 @@ fn validation_estimate_examples_match_cli_output() -> Result<(), Box<dyn std::er
 
 #[test]
 fn readme_cost_examples_match_cli() {
-    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))
+    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))
         .expect("README.md must exist at the repo root");
     let mut in_text_block = false;
     let mut examples = 0;
@@ -139,7 +137,7 @@ fn readme_cost_examples_match_cli() {
 
 #[test]
 fn llm_recipe_follow_up_commands_have_example_markers() {
-    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))
+    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))
         .expect("README.md must exist at the repo root");
     let mut in_llm_example = false;
     for line in readme.lines().map(str::trim) {
@@ -165,7 +163,7 @@ fn llm_recipe_follow_up_commands_have_example_markers() {
 }
 
 fn problems() -> std::io::Result<String> {
-    std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../PROBLEMS.md"))
+    std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/PROBLEMS.md"))
 }
 
 fn same(value: f64, expected: f64) -> bool {

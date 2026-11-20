@@ -1,5 +1,6 @@
 [package]
 name = "napkin-bench"
+publish = false
 edition.workspace = true
 license.workspace = true
 
@@ -7,7 +8,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-napkin-profile = { path = "../napkin-profile" }
+napkin-profile = { version = "0.1.0", path = "../napkin-profile" }
 cudarc = { version = "0.19", default-features = false, features = [
     "std",
     "driver",
