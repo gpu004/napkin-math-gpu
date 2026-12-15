@@ -8,8 +8,10 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+mod harness;
 pub mod nvbandwidth;
 
+pub use harness::HarnessCommit;
 pub use nvbandwidth::{
     Access, Bandwidth, CopyPath, Endpoint, Latency, Nvbandwidth, PcieLink, Statistic,
 };
@@ -357,6 +359,9 @@ pub struct Measured {
     /// Required, with no default, so that every committed profile states
     /// whether it came from a full run.
     pub mode: RunMode,
+    /// Version of `napkin-bench` that made this run. Required, with no default,
+    /// like `mode`.
+    pub harness_commit: HarnessCommit,
     pub device_name: String,
     pub device_count: u32,
     pub compute_capability: String,
@@ -434,6 +439,10 @@ pub struct GemmShapeSuite {
     pub captured_at: String,
     /// Requested Modal GPU and instance count for this run.
     pub gpu_request: String,
+    /// Version of `napkin-bench` that measured these shapes. `merge-shapes` can
+    /// put a suite from a later run into an older profile, so this may differ
+    /// from `Measured::harness_commit`.
+    pub harness_commit: HarnessCommit,
     /// CUDA device name reported by the run.
     pub device_name: String,
     /// NVIDIA driver version reported by the run.
@@ -638,6 +647,8 @@ impl Measured {
     /// requested as exactly `modal_gpu` plus the device count (`"H100!:2"`).
     /// The `!` matters: without it Modal may hand out an H200 for an H100
     /// request, and the profile would silently describe the wrong GPU.
+    /// Both must name the harness commit that measured them, unless they were
+    /// captured before that was recorded.
     ///
     /// # Errors
     /// Returns an error naming the first rule the run breaks.
@@ -652,13 +663,18 @@ impl Measured {
                 self.gpu_request
             ));
         }
-        if let Some(suite) = &self.gemm_shapes
-            && suite.gpu_request != expected
-        {
-            return Err(format!(
-                "the GEMM shape suite's gpu_request is {:?}, but the datasheet profile pins {expected:?}",
-                suite.gpu_request
-            ));
+        self.harness_commit.check_recorded(&self.captured_at)?;
+        if let Some(suite) = &self.gemm_shapes {
+            if suite.gpu_request != expected {
+                return Err(format!(
+                    "the GEMM shape suite's gpu_request is {:?}, but the datasheet profile pins {expected:?}",
+                    suite.gpu_request
+                ));
+            }
+            suite
+                .harness_commit
+                .check_recorded(&suite.captured_at)
+                .map_err(|error| format!("in the GEMM shape suite, {error}"))?;
         }
         Ok(())
     }
@@ -823,6 +839,7 @@ mod tests {
             captured_at: "2026-10-14T00:00:00Z".to_owned(),
             gpu_request: "GPU".to_owned(),
             mode: RunMode::Full,
+            harness_commit: HarnessCommit::NotRecorded,
             device_name: device_name.to_owned(),
             device_count: 1,
             compute_capability: "9.0".to_owned(),
@@ -863,6 +880,7 @@ mod tests {
         GemmShapeSuite {
             captured_at: "2026-10-15T00:00:00Z".to_owned(),
             gpu_request: "GPU".to_owned(),
+            harness_commit: HarnessCommit::NotRecorded,
             device_name: "GPU".to_owned(),
             driver_version: "driver".to_owned(),
             cuda_version: "cuda".to_owned(),
@@ -1023,15 +1041,25 @@ mod tests {
     }
 
     #[test]
-    fn run_mode_is_required_in_measured_json() {
-        let json = serde_json::to_string(&measured("GPU", 1024)).unwrap();
-        assert!(json.contains(r#""mode":"full""#));
-        let without_mode = json.replace(r#""mode":"full","#, "");
-        assert!(
-            serde_json::from_str::<Measured>(&without_mode)
-                .err()
-                .is_some_and(|error| error.to_string().contains("mode"))
-        );
+    fn run_mode_and_harness_commits_are_required_in_measured_json() {
+        let mut run = measured("GPU", 1024);
+        run.gemm_shapes = Some(shape_suite());
+        let json = serde_json::to_value(&run).unwrap();
+        assert!(serde_json::from_value::<Measured>(json.clone()).is_ok());
+        for (object, field) in [
+            ("", "mode"),
+            ("", "harness_commit"),
+            ("/gemm_shapes", "harness_commit"),
+        ] {
+            let mut without = json.clone();
+            let fields = without.pointer_mut(object).unwrap();
+            fields.as_object_mut().unwrap().remove(field).unwrap();
+            let error = serde_json::from_value::<Measured>(without).unwrap_err();
+            assert!(
+                error.to_string().contains(field),
+                "{object} {field}: {error}"
+            );
+        }
     }
 
     #[test]

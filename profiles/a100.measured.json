@@ -2,6 +2,7 @@
   "captured_at": "2026-10-12T23:01:23Z",
   "gpu_request": "A100-80GB:2",
   "mode": "full",
+  "harness_commit": "not recorded",
   "device_name": "NVIDIA A100-SXM4-80GB",
   "device_count": 2,
   "compute_capability": "8.0",
@@ -861,6 +862,7 @@
   "gemm_shapes":   {
     "captured_at": "2026-10-12T23:43:42Z",
     "gpu_request": "A100-80GB:2",
+    "harness_commit": "not recorded",
     "device_name": "NVIDIA A100-SXM4-80GB",
     "driver_version": "580.95.05",
     "cuda_version": "12.9",

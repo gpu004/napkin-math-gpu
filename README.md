@@ -99,7 +99,7 @@ Dense GEMM rows are the cuBLAS `GemmEx` 8192³ rate, a large-GEMM library ceilin
 | square-k8191 | 8192×8192×8191 | fp16 | 100 TFLOP/s | 21% | 10 ms |
 | square-k8191 | 8192×8192×8191 | bf16 | 100 TFLOP/s | 20% | 10 ms |
 
-Shape suite: cuBLASLt 120901 (cublasLtGetVersion) captured 2026-10-12T23:51:29Z from H100!:2 on NVIDIA H100 80GB HBM3 (driver 580.95.05, CUDA 12.9, PCIe Gen5 x16); a different run from the generic peak captured 2026-10-12T22:23:05Z; % of peak uses the preserved profile's generic 8192³ `GemmEx` rate. TN column-major, fp32 accumulation and CUDA_R_32F scaling, 32 MiB heuristic workspace; query once before warm-up and reuse the selected algorithm.
+Shape suite: cuBLASLt 120901 (cublasLtGetVersion) captured 2026-10-12T23:51:29Z from H100!:2 on NVIDIA H100 80GB HBM3 (driver 580.95.05, CUDA 12.9, PCIe Gen5 x16, harness commit not recorded); a different run from the generic peak captured 2026-10-12T22:23:05Z; % of peak uses the preserved profile's generic 8192³ `GemmEx` rate. TN column-major, fp32 accumulation and CUDA_R_32F scaling, 32 MiB heuristic workspace; query once before warm-up and reuse the selected algorithm.
 
 | GEMM rounds | SM clock | Memory clock | Power | Temperature | Clock limits |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -140,26 +140,26 @@ earlier rule of Simon's, since dropped, that kept a size only if it held within
 
 Each cell is the lowest–highest median round over the runs, then the spread: highest over lowest, minus one. ‡ marks a spread above 15% before rounding, this repo's threshold for a number that varies by machine. Transfers here are napkin-bench's own copies, not NVBandwidth.
 
-| GPU | Run captured (UTC) | Driver | Provider | Region | GPU UUIDs |
-| --- | --- | --- | --- | --- | --- |
-| A100 | 2026-10-12T23:01:23Z (canonical) | 580.95.05 | not recorded | not recorded | not recorded |
-| A100 | 2026-11-05T23:50:17Z | 610.57.04 | AZURE | eu-south | d5d6f0af, fed028f8 |
-| A100 | 2026-11-05T23:50:18Z | 610.57.04 | UNSPECIFIED | eu | aae01d9b, ac95cbed |
-| A100 | 2026-11-05T23:50:21Z | 610.57.04 | OCI | ap | 5484281b, b2a9b951 |
-| H100 | 2026-10-12T22:23:05Z (canonical) | 580.95.05 | not recorded | not recorded | not recorded |
-| H100 | 2026-11-05T23:42:53Z | 610.57.04 | OCI | us-central | 77ac2056, b623b800 |
-| H100 | 2026-11-05T23:42:57Z | 610.57.04 | OCI | us-central | 6f73cd39, ad83bdbc |
-| H100 | 2026-11-05T23:43:24Z | 610.57.04 | UNSPECIFIED | ca | 02e51b08, b1081b44 |
-| B200 | 2026-10-12T22:33:57Z (canonical) | 610.57.04 | not recorded | not recorded | not recorded |
-| B200 | 2026-11-05T23:43:07Z | 610.57.04 | AWS | us-west | a699ba9c, b01b92dc |
-| B200 | 2026-11-05T23:46:00Z | 610.57.04 | AWS | us-west | a699ba9c, b01b92dc |
-| B200 | 2026-11-05T23:46:55Z | 610.57.04 | AWS | eu-north | 15ff6185, 33a5ab6d |
-| B300 | 2026-10-12T22:50:21Z (canonical) | 610.57.04 | not recorded | not recorded | not recorded |
-| B300 | 2026-11-05T23:44:00Z | 610.57.04 | AWS | us-east | 0c9b9f4a, ad6f25ac |
-| B300 | 2026-11-05T23:46:50Z | 610.57.04 | UNSPECIFIED | us-central | 44504982, 9001452d |
-| B300 | 2026-11-05T23:46:52Z | 610.57.04 | UNSPECIFIED | us-central | 60d37169, 67008a4f |
+| GPU | Run captured (UTC) | Driver | Harness commit | Provider | Region | GPU UUIDs |
+| --- | --- | --- | --- | --- | --- | --- |
+| A100 | 2026-10-12T23:01:23Z (canonical) | 580.95.05 | not recorded | not recorded | not recorded | not recorded |
+| A100 | 2026-11-05T23:50:17Z | 610.57.04 | not recorded | AZURE | eu-south | d5d6f0af, fed028f8 |
+| A100 | 2026-11-05T23:50:18Z | 610.57.04 | not recorded | UNSPECIFIED | eu | aae01d9b, ac95cbed |
+| A100 | 2026-11-05T23:50:21Z | 610.57.04 | not recorded | OCI | ap | 5484281b, b2a9b951 |
+| H100 | 2026-10-12T22:23:05Z (canonical) | 580.95.05 | not recorded | not recorded | not recorded | not recorded |
+| H100 | 2026-11-05T23:42:53Z | 610.57.04 | not recorded | OCI | us-central | 77ac2056, b623b800 |
+| H100 | 2026-11-05T23:42:57Z | 610.57.04 | not recorded | OCI | us-central | 6f73cd39, ad83bdbc |
+| H100 | 2026-11-05T23:43:24Z | 610.57.04 | not recorded | UNSPECIFIED | ca | 02e51b08, b1081b44 |
+| B200 | 2026-10-12T22:33:57Z (canonical) | 610.57.04 | not recorded | not recorded | not recorded | not recorded |
+| B200 | 2026-11-05T23:43:07Z | 610.57.04 | not recorded | AWS | us-west | a699ba9c, b01b92dc |
+| B200 | 2026-11-05T23:46:00Z | 610.57.04 | not recorded | AWS | us-west | a699ba9c, b01b92dc |
+| B200 | 2026-11-05T23:46:55Z | 610.57.04 | not recorded | AWS | eu-north | 15ff6185, 33a5ab6d |
+| B300 | 2026-10-12T22:50:21Z (canonical) | 610.57.04 | not recorded | not recorded | not recorded | not recorded |
+| B300 | 2026-11-05T23:44:00Z | 610.57.04 | not recorded | AWS | us-east | 0c9b9f4a, ad6f25ac |
+| B300 | 2026-11-05T23:46:50Z | 610.57.04 | not recorded | UNSPECIFIED | us-central | 44504982, 9001452d |
+| B300 | 2026-11-05T23:46:52Z | 610.57.04 | not recorded | UNSPECIFIED | us-central | 60d37169, 67008a4f |
 
-GPU UUIDs are unique per physical GPU, shown by their first 8 hex digits, so runs with different UUIDs used different GPUs. Modal shows no machine ID inside a container: two 2-GPU runs in the same provider and region may still share one 8-GPU node.
+The harness commit is the version of this repository the run was built from, so it tells whether a run includes a given fix. Runs up to 2026-11-05 did not record it. GPU UUIDs are unique per physical GPU, shown by their first 8 hex digits, so runs with different UUIDs used different GPUs. Modal shows no machine ID inside a container: two 2-GPU runs in the same provider and region may still share one 8-GPU node.
 <!-- /napkin -->
 
 The repeats split the numbers in two. HBM bandwidth and latency, NVLink
@@ -958,6 +958,11 @@ modal run modal/bench.py --gpu h100 --repeat 3  # adds profiles/repeats/h100/*.j
 napkin readme --write README.md PROBLEMS.md  # refreshes the tables
 ```
 
+- `harness_commit`: the commit of this repository the run was built from, for
+  the run and for its `gemm_shapes` suite. `modal/bench.py` refuses to start a
+  run that writes a profile while the files it builds from differ from that
+  commit. Runs up to 2026-11-05 did not record it, and the build rejects newer
+  ones that do not.
 - `launch_us`: back-to-back empty-kernel launches, CUDA-event timed.
 - `sync_us`: launch plus stream-synchronize round trip, wall clock.
 - `host_copy_gbps`: pinned host memcpy on min(8, cpus) threads; read + write

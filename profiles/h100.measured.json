@@ -2,6 +2,7 @@
   "captured_at": "2026-10-12T22:23:05Z",
   "gpu_request": "H100!:2",
   "mode": "full",
+  "harness_commit": "not recorded",
   "device_name": "NVIDIA H100 80GB HBM3",
   "device_count": 2,
   "compute_capability": "9.0",
@@ -875,6 +876,7 @@
   "gemm_shapes":   {
     "captured_at": "2026-10-12T23:51:29Z",
     "gpu_request": "H100!:2",
+    "harness_commit": "not recorded",
     "device_name": "NVIDIA H100 80GB HBM3",
     "driver_version": "580.95.05",
     "cuda_version": "12.9",

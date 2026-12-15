@@ -54,7 +54,7 @@ fi
 
 # Any mention of napkin_profile counts, so `use napkin_profile as p;` cannot
 # slip past the list of allowed names.
-contract='Dtype|Measured|RunMode|GemmShape|GemmShapeSuite|GemmAlgo|GemmCheck|tflops|GpuState|RoundState|Span'
+contract='Dtype|Measured|RunMode|HarnessCommit|GemmShape|GemmShapeSuite|GemmAlgo|GemmCheck|tflops|GpuState|RoundState|Span'
 bad_imports=$(grep -rnE 'napkin_profile|napkin::' --include='*.rs' crates/napkin-bench/src/ | grep -vE "use napkin_profile::(\{($contract)(, ($contract))*\}|$contract);" || true)
 if [ -n "$bad_imports" ]; then
   hit "napkin-bench imports beyond the profile measurement contract and the GPU-state types Measured contains:

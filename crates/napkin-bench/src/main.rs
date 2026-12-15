@@ -8,10 +8,13 @@ mod stats;
 
 use std::process::ExitCode;
 
+use napkin_profile::HarnessCommit;
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     let mut quick = false;
     let mut gpu_request = String::new();
+    let mut harness_commit: Option<HarnessCommit> = None;
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
@@ -24,8 +27,24 @@ fn main() -> ExitCode {
                 }
                 gpu_request.clone_from(&args[i]);
             }
+            "--harness-commit" => {
+                i += 1;
+                let parsed = args
+                    .get(i)
+                    .ok_or_else(|| "--harness-commit needs a value".to_owned())
+                    .and_then(|value| value.parse());
+                match parsed {
+                    Ok(commit) => harness_commit = Some(commit),
+                    Err(error) => {
+                        eprintln!("napkin-bench: {error}");
+                        return ExitCode::from(2);
+                    }
+                }
+            }
             "--help" | "-h" => {
-                eprintln!("usage: napkin-bench [--quick] [--gpu-request \"H100!:2\"]");
+                eprintln!(
+                    "usage: napkin-bench --harness-commit <40-hex commit> [--quick] [--gpu-request \"H100!:2\"]"
+                );
                 return ExitCode::SUCCESS;
             }
             other => {
@@ -34,6 +53,18 @@ fn main() -> ExitCode {
             }
         }
         i += 1;
+    }
+    let Some(harness_commit) = harness_commit else {
+        eprintln!(
+            "napkin-bench: --harness-commit is required: the output must say which version of this repository made it"
+        );
+        return ExitCode::from(2);
+    };
+    if !quick && harness_commit == HarnessCommit::NotRecorded {
+        eprintln!(
+            "napkin-bench: only a --quick run may be \"{harness_commit}\"; commit the harness and pass its full hash"
+        );
+        return ExitCode::from(2);
     }
     // Canonical profiles must come from the Modal GPUs named in
     // `modal/bench.py`, so a run on someone's workstation must not produce
@@ -50,7 +81,7 @@ fn main() -> ExitCode {
     } else {
         cuda::Config::full()
     };
-    match cuda::run(&cfg, &gpu_request) {
+    match cuda::run(&cfg, &gpu_request, harness_commit) {
         Ok(measured) => match serde_json::to_string_pretty(&measured) {
             Ok(json) => {
                 println!("{json}");

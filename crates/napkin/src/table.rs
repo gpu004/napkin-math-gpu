@@ -629,7 +629,7 @@ fn emit_gemm_shape_rows(out: &mut String, m: &Measured, sig: u32, exact: bool) {
     };
     let _ = writeln!(
         out,
-        "\nShape suite: {} captured {} from {} on {} (driver {}, CUDA {}{}){different_run}; % of peak uses the preserved profile's generic 8192³ `GemmEx` rate. TN column-major, fp32 accumulation and CUDA_R_32F scaling, 32 MiB heuristic workspace; query once before warm-up and reuse the selected algorithm.",
+        "\nShape suite: {} captured {} from {} on {} (driver {}, CUDA {}{}, harness commit {}){different_run}; % of peak uses the preserved profile's generic 8192³ `GemmEx` rate. TN column-major, fp32 accumulation and CUDA_R_32F scaling, 32 MiB heuristic workspace; query once before warm-up and reuse the selected algorithm.",
         suite.library,
         suite.captured_at,
         suite.gpu_request,
@@ -637,6 +637,7 @@ fn emit_gemm_shape_rows(out: &mut String, m: &Measured, sig: u32, exact: bool) {
         suite.driver_version,
         suite.cuda_version,
         pcie,
+        suite.harness_commit.short(),
     );
 }
 
@@ -1289,6 +1290,7 @@ mod tests {
         crate::profile::GemmShapeSuite {
             captured_at: "2026-10-14T00:00:00Z".to_owned(),
             gpu_request: "H100!:2".to_owned(),
+            harness_commit: crate::profile::HarnessCommit::NotRecorded,
             device_name: "NVIDIA H100 SXM 80GB".to_owned(),
             driver_version: "580.95.05".to_owned(),
             cuda_version: "12.9".to_owned(),

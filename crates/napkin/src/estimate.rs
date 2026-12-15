@@ -579,7 +579,7 @@ mod tests {
     use hegel::generators as gs;
 
     use super::*;
-    use crate::profile::{Ceiling, Measured, RunMode};
+    use crate::profile::{Ceiling, HarnessCommit, Measured, RunMode};
 
     fn near(actual: f64, expected: f64) {
         let difference = (actual - expected).abs();
@@ -672,6 +672,7 @@ mod tests {
                 captured_at: "2026-08-08T00:00:00+00:00".to_owned(),
                 gpu_request: "TEST!:2".to_owned(),
                 mode: RunMode::Full,
+                harness_commit: HarnessCommit::NotRecorded,
                 device_name: "Test GPU".to_owned(),
                 device_count: 2,
                 compute_capability: "9.0".to_owned(),
@@ -1027,6 +1028,7 @@ mod tests {
         measured.gemm_shapes = Some(napkin_profile::GemmShapeSuite {
             captured_at: "2026-10-14T00:00:00Z".to_owned(),
             gpu_request: "H100!:2".to_owned(),
+            harness_commit: HarnessCommit::NotRecorded,
             device_name: measured.device_name.clone(),
             driver_version: "580.95.05".to_owned(),
             cuda_version: "12.9".to_owned(),

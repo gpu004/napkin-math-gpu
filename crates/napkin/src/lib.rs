@@ -129,6 +129,7 @@ mod tests {
         run.gemm_shapes = Some(profile::GemmShapeSuite {
             captured_at: "2026-10-15T00:00:00Z".to_owned(),
             gpu_request: "H100!:2".to_owned(),
+            harness_commit: profile::HarnessCommit::NotRecorded,
             device_name: original.device_name.clone(),
             driver_version: "580.95.05".to_owned(),
             cuda_version: "12.9".to_owned(),
@@ -179,6 +180,7 @@ mod tests {
         run.gemm_shapes = Some(profile::GemmShapeSuite {
             captured_at: "2026-10-15T00:00:00Z".to_owned(),
             gpu_request: profile.gpu_request.clone(),
+            harness_commit: profile.harness_commit,
             device_name: profile.device_name.clone(),
             driver_version: profile.driver_version.clone(),
             cuda_version: profile.cuda_version.clone(),

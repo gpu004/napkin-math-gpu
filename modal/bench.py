@@ -12,10 +12,15 @@ Full --merge-shapes runs preserve scalar profile data and write target/modal/<gp
 may feed every run to one container and so one machine), and writes each to
 profiles/repeats/<gpu>/ with the host it ran on; the canonical profile is left
 alone.
+
+Every run records the commit it was built from as `harness_commit`. A run that
+writes a profile refuses to start while this launcher or a file it copies into
+the image differs from that commit. A --quick run then records "not recorded".
 """
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import modal
@@ -24,29 +29,78 @@ GPUS = {"a100": "A100-80GB:2", "h100": "H100!:2", "b200": "B200:2", "b300": "B30
 
 ROOT = Path(__file__).resolve().parent.parent
 
-image = (
-    modal.Image.from_registry("nvidia/cuda:12.9.1-devel-ubuntu24.04", add_python="3.12")
-    .apt_install("curl", "build-essential")
-    .run_commands(
-        "curl https://sh.rustup.rs -sSf | sh -s -- -y --default-toolchain none --profile minimal"
+IMAGE_FILES = ("rust-toolchain.toml", "Cargo.toml", "Cargo.lock")
+IMAGE_DIRS = ("crates",)
+HARNESS_PATHS = (*IMAGE_FILES, *IMAGE_DIRS, "modal/bench.py")
+
+NOT_RECORDED = "not recorded"
+
+
+def _git(*args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout
+
+
+def _read_harness() -> tuple[str, str]:
+    """The commit that HARNESS_PATHS match and "", or NOT_RECORDED and the reason.
+
+    Read once, as this file loads and before Modal copies the image files. The
+    image build takes minutes, and a commit read after it could name edits made
+    meanwhile.
+
+    Ignored files count as differences too: Modal copies whole directories, so
+    a file that .gitignore hides still reaches the image.
+    """
+    try:
+        commit = _git("rev-parse", "HEAD").strip()
+        changes = _git(
+            "status",
+            "--porcelain",
+            "--untracked-files=all",
+            "--ignored",
+            "--",
+            *HARNESS_PATHS,
+        )
+    except subprocess.CalledProcessError as error:
+        return NOT_RECORDED, f"git cannot name the harness commit: {error.stderr.strip()}"
+    except OSError as error:
+        return NOT_RECORDED, f"git cannot name the harness commit: {error}"
+    if changes:
+        return NOT_RECORDED, f"these harness files differ from commit {commit}:\n{changes}"
+    return commit, ""
+
+
+def _build_image() -> modal.Image:
+    """HARNESS_PATHS must name every local file this copies, so copy only from there."""
+    image = (
+        modal.Image.from_registry("nvidia/cuda:12.9.1-devel-ubuntu24.04", add_python="3.12")
+        .apt_install("curl", "build-essential")
+        .run_commands(
+            "curl https://sh.rustup.rs -sSf | sh -s -- -y --default-toolchain none --profile minimal"
+        )
     )
-    .add_local_file(ROOT / "rust-toolchain.toml", "/app/rust-toolchain.toml", copy=True)
-    .run_commands("cd /app && /root/.cargo/bin/rustup toolchain install")
-    .add_local_file(ROOT / "Cargo.toml", "/app/Cargo.toml", copy=True)
-    .add_local_file(ROOT / "Cargo.lock", "/app/Cargo.lock", copy=True)
-    .add_local_dir(ROOT / "crates", "/app/crates", copy=True)
-    .add_local_dir(ROOT / "profiles", "/app/profiles", copy=True)
-    .run_commands("cd /app && /root/.cargo/bin/cargo build --release -p napkin-bench")
-)
-
-app = modal.App("gpu-napkin-math", image=image)
+    for path in IMAGE_FILES:
+        image = image.add_local_file(ROOT / path, f"/app/{path}", copy=True)
+    image = image.run_commands("cd /app && /root/.cargo/bin/rustup toolchain install")
+    for path in IMAGE_DIRS:
+        image = image.add_local_dir(ROOT / path, f"/app/{path}", copy=True)
+    return image.run_commands("cd /app && /root/.cargo/bin/cargo build --release -p napkin-bench")
 
 
-def _run(quick: bool, gpu_request: str) -> str:
-    import subprocess
-    import sys
+HARNESS_COMMIT, HARNESS_PROBLEM = _read_harness() if modal.is_local() else (NOT_RECORDED, "")
 
-    cmd = ["/app/target/release/napkin-bench", "--gpu-request", gpu_request]
+app = modal.App("gpu-napkin-math", image=_build_image())
+
+
+def _run(quick: bool, gpu_request: str, harness_commit: str) -> str:
+    cmd = [
+        "/app/target/release/napkin-bench",
+        "--gpu-request",
+        gpu_request,
+        "--harness-commit",
+        harness_commit,
+    ]
     if quick:
         cmd.append("--quick")
     out = subprocess.run(cmd, capture_output=True, text=True)
@@ -56,7 +110,7 @@ def _run(quick: bool, gpu_request: str) -> str:
     return out.stdout
 
 
-def _run_on_host(gpu_request: str) -> dict:
+def _run_on_host(gpu_request: str, harness_commit: str) -> dict:
     """A full run plus what identifies the machine it ran on.
 
     Modal exposes no machine ID inside a container. GPU UUIDs are unique per
@@ -66,7 +120,7 @@ def _run_on_host(gpu_request: str) -> dict:
     """
     import os
 
-    measured = json.loads(_run(False, gpu_request))
+    measured = json.loads(_run(False, gpu_request, harness_commit))
     smi = subprocess.run(
         ["nvidia-smi", "--query-gpu=uuid", "--format=csv,noheader"],
         capture_output=True,
@@ -103,7 +157,7 @@ REPEAT_FUNCS = {
 def _write_repeats(gpu: str, repeats: int) -> None:
     out_dir = ROOT / "profiles" / "repeats" / gpu
     out_dir.mkdir(parents=True, exist_ok=True)
-    for run in REPEAT_FUNCS[gpu].map([GPUS[gpu]] * repeats):
+    for run in REPEAT_FUNCS[gpu].starmap([(GPUS[gpu], HARNESS_COMMIT)] * repeats):
         stamp = run["measured"]["captured_at"].replace(":", "")
         out = out_dir / f"{stamp}-{run['host']['task_id']}.json"
         out.write_text(json.dumps(run, indent=2) + "\n")
@@ -120,12 +174,16 @@ def main(
         raise ValueError("--merge-shapes cannot be used with --quick")
     if repeat < 0:
         raise ValueError("--repeat must be a nonnegative run count")
+    if repeat and (quick or merge_shapes):
+        raise ValueError("--repeat records full runs; drop --quick and --merge-shapes")
+    if HARNESS_PROBLEM and not quick:
+        raise RuntimeError(f"a run that writes a profile needs a commit: {HARNESS_PROBLEM}")
+    if HARNESS_PROBLEM:
+        print(f"harness_commit will be {NOT_RECORDED!r}: {HARNESS_PROBLEM}", file=sys.stderr)
     if repeat:
-        if quick or merge_shapes:
-            raise ValueError("--repeat records full runs; drop --quick and --merge-shapes")
         _write_repeats(gpu, repeat)
         return
-    result = FUNCS[gpu].remote(quick, GPUS[gpu])
+    result = FUNCS[gpu].remote(quick, GPUS[gpu], HARNESS_COMMIT)
     if quick:
         print(result)
         return

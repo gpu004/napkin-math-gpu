@@ -21,7 +21,7 @@ use cudarc::driver::sys as dsys;
 use cudarc::nvrtc::compile_ptx;
 use half::{bf16, f16};
 use napkin_profile::{Dtype, GemmAlgo, GemmCheck, GemmShape, GemmShapeSuite};
-use napkin_profile::{Measured, RoundState, RunMode, tflops};
+use napkin_profile::{HarnessCommit, Measured, RoundState, RunMode, tflops};
 
 use crate::gpu_state::{Monitor, Window, round_states};
 
@@ -1114,7 +1114,11 @@ fn driver_version_string() -> String {
     clippy::cast_precision_loss,
     reason = "byte and element counts fit in 2^53"
 )]
-pub(crate) fn run(cfg: &Config, gpu_request: &str) -> Result<Measured, BenchError> {
+pub(crate) fn run(
+    cfg: &Config,
+    gpu_request: &str,
+    harness_commit: HarnessCommit,
+) -> Result<Measured, BenchError> {
     let device_count = CudaContext::device_count()?.cast_unsigned();
     progress("devices", &format!("{device_count}"));
     let ctx0 = CudaContext::new(0)?;
@@ -1639,6 +1643,7 @@ pub(crate) fn run(cfg: &Config, gpu_request: &str) -> Result<Measured, BenchErro
         captured_at: captured_at.clone(),
         gpu_request: gpu_request.to_owned(),
         mode: cfg.mode,
+        harness_commit,
         device_name: device_name.clone(),
         device_count,
         compute_capability: format!("{cc_major}.{cc_minor}"),
@@ -1674,6 +1679,7 @@ pub(crate) fn run(cfg: &Config, gpu_request: &str) -> Result<Measured, BenchErro
         gemm_shapes: Some(GemmShapeSuite {
             captured_at,
             gpu_request: gpu_request.to_owned(),
+            harness_commit,
             device_name,
             driver_version,
             cuda_version: "12.9".to_owned(),

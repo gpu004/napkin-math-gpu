@@ -237,4 +237,26 @@ mod tests {
             assert!(error.contains("\"injected\""), "{error}");
         }
     }
+
+    #[test]
+    fn new_runs_and_new_shape_suites_must_record_their_harness_commit() {
+        fn capture(run: &mut Value, harness_commit: &str) {
+            run["captured_at"] = json!("2026-12-16T00:00:00Z");
+            run["harness_commit"] = json!(harness_commit);
+        }
+        let commit = "35b4181706c87ba488aab6c9fbf65d6a748c3696";
+        let mut recorded = h100();
+        capture(&mut recorded, commit);
+        capture(&mut recorded["gemm_shapes"], commit);
+        assert!(parse_measured("h100", "H100!", &recorded.to_string()).is_ok());
+
+        for harness_commit in ["not recorded", "35b4181"] {
+            for error in rejections(|run| capture(run, harness_commit)) {
+                assert!(error.contains(&format!("{harness_commit:?}")), "{error}");
+            }
+            for error in rejections(|run| capture(&mut run["gemm_shapes"], harness_commit)) {
+                assert!(error.contains(&format!("{harness_commit:?}")), "{error}");
+            }
+        }
+    }
 }

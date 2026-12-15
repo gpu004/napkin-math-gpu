@@ -68,7 +68,9 @@ pub fn variation(profiles: &[Profile]) -> String {
     );
     append_hosts(&mut out, &repeated);
     out.push_str(
-        "\nGPU UUIDs are unique per physical GPU, shown by their first 8 hex digits, so runs with \
+        "\nThe harness commit is the version of this repository the run was built from, so it tells \
+         whether a run includes a given fix. Runs up to 2026-11-05 did not record it. GPU UUIDs \
+         are unique per physical GPU, shown by their first 8 hex digits, so runs with \
          different UUIDs used different GPUs. Modal shows no machine ID inside a container: two \
          2-GPU runs in the same provider and region may still share one 8-GPU node.\n",
     );
@@ -94,9 +96,9 @@ fn spread_cell(spread: Option<Spread>) -> String {
     )
 }
 
-/// One row per run: when it ran, on which driver, and on which machine, as
-/// far as Modal lets a container tell. The canonical runs predate host
-/// recording.
+/// One row per run: when it ran, on which driver and harness version, and on
+/// which machine, as far as Modal lets a container tell. The canonical runs
+/// predate host recording.
 fn append_hosts(out: &mut String, repeated: &[Repeated<'_>]) {
     emit(
         out,
@@ -104,12 +106,13 @@ fn append_hosts(out: &mut String, repeated: &[Repeated<'_>]) {
             "GPU",
             "Run captured (UTC)",
             "Driver",
+            "Harness commit",
             "Provider",
             "Region",
             "GPU UUIDs",
         ],
     );
-    emit(out, &["---", "---", "---", "---", "---", "---"]);
+    emit(out, &["---", "---", "---", "---", "---", "---", "---"]);
     for gpu in repeated {
         let name = gpu.profile.id.to_uppercase();
         let not_recorded = "not recorded";
@@ -119,6 +122,7 @@ fn append_hosts(out: &mut String, repeated: &[Repeated<'_>]) {
                 &name,
                 &format!("{} (canonical)", gpu.canonical.captured_at),
                 &gpu.canonical.driver_version,
+                &gpu.canonical.harness_commit.short(),
                 not_recorded,
                 not_recorded,
                 not_recorded,
@@ -131,6 +135,7 @@ fn append_hosts(out: &mut String, repeated: &[Repeated<'_>]) {
                     &name,
                     &repeat.measured.captured_at,
                     &repeat.measured.driver_version,
+                    &repeat.measured.harness_commit.short(),
                     provider(&repeat.host),
                     &repeat.host.region,
                     &short_uuids(&repeat.host),
@@ -180,6 +185,8 @@ mod tests {
             repeat_with_hbm(&profile, 2000.0, ["GPU-aaaaaaaa-1", "GPU-bbbbbbbb-2"]),
             repeat_with_hbm(&profile, hbm, ["GPU-cccccccc-3", "GPU-dddddddd-4"]),
         ];
+        profile.repeats[0].measured.harness_commit =
+            "35b4181706c87ba488aab6c9fbf65d6a748c3696".parse().unwrap();
         let table = variation(&[profile]);
         let rows = table_rows(&table);
         assert_eq!(rows[0], ["napkin-bench number", "H100 (3 runs)"]);
@@ -193,12 +200,12 @@ mod tests {
         );
         assert!(table.contains("| Kernel launch, μs | "), "{table}");
         assert!(
-            table.contains("| H100 | 2026-11-05T23:50:00Z | 580.95.05 | OCI | us-central | aaaaaaaa, bbbbbbbb |"),
+            table.contains("| H100 | 2026-11-05T23:50:00Z | 580.95.05 | 35b4181 | OCI | us-central | aaaaaaaa, bbbbbbbb |"),
             "{table}"
         );
         assert!(
             table
-                .contains("(canonical) | 580.95.05 | not recorded | not recorded | not recorded |"),
+                .contains("(canonical) | 580.95.05 | not recorded | not recorded | not recorded | not recorded |"),
             "{table}"
         );
     }

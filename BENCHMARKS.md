@@ -297,9 +297,10 @@ modal run modal/bench.py --gpu h100 --merge-shapes
 
 The run is preserved at `target/modal/<gpu>.run.json`. `napkin merge-shapes`
 requires successful run and shape checks plus matching device name and memory
-size; it copies only the provenance-bearing `gemm_shapes` suite. The profile's
-generic cuBLAS `GemmEx` rate, scalar samples, checks, and NVML state remain from
-their original capture. Quick runs cannot be merged.
+size; it copies only the provenance-bearing `gemm_shapes` suite, which names the
+`harness_commit` that measured it. The profile's generic cuBLAS `GemmEx` rate,
+scalar samples, checks, and NVML state remain from their original capture. Quick
+runs cannot be merged.
 
 ## Development checks
 

@@ -9,8 +9,8 @@ use napkin_profile::collective::{Collective, CollectiveEvidence, Curve, CurvePoi
 use napkin_profile::committed::{parse_measured, parse_repeat};
 use napkin_profile::{
     Access, Bandwidth, Ceiling, CopyPath, Dtype, Endpoint, GemmAlgo, GemmCheck, GemmShape,
-    GemmShapeSuite, GpuState, Latency, Measured, Network, Nvbandwidth, Profile, Repeat, RoundState,
-    Span, Statistic,
+    GemmShapeSuite, GpuState, HarnessCommit, Latency, Measured, Network, Nvbandwidth, Profile,
+    Repeat, RoundState, Span, Statistic,
 };
 use serde::Deserialize;
 
@@ -1151,6 +1151,7 @@ fn measured_literal(measured: &Measured) -> String {
         captured_at,
         gpu_request,
         mode,
+        harness_commit,
         device_name,
         device_count,
         compute_capability,
@@ -1189,6 +1190,7 @@ fn measured_literal(measured: &Measured) -> String {
         ("captured_at", string_literal(captured_at)),
         ("gpu_request", string_literal(gpu_request)),
         ("mode", format!("RunMode::{mode:?}")),
+        ("harness_commit", harness_commit_literal(*harness_commit)),
         ("device_name", string_literal(device_name)),
         ("device_count", format!("{device_count}_u32")),
         ("compute_capability", string_literal(compute_capability)),
@@ -1259,9 +1261,10 @@ fn gemm_shape_suite_literal(suite: Option<&GemmShapeSuite>) -> String {
         return "None".to_owned();
     };
     format!(
-        "Some(GemmShapeSuite {{ captured_at: {}, gpu_request: {}, device_name: {}, driver_version: {}, cuda_version: {}, library: {}, pcie_gen: {}, pcie_width: {}, shapes: {}, checks: {}, samples_ms: {}, gpu_state: {} }})",
+        "Some(GemmShapeSuite {{ captured_at: {}, gpu_request: {}, harness_commit: {}, device_name: {}, driver_version: {}, cuda_version: {}, library: {}, pcie_gen: {}, pcie_width: {}, shapes: {}, checks: {}, samples_ms: {}, gpu_state: {} }})",
         string_literal(&suite.captured_at),
         string_literal(&suite.gpu_request),
+        harness_commit_literal(suite.harness_commit),
         string_literal(&suite.device_name),
         string_literal(&suite.driver_version),
         string_literal(&suite.cuda_version),
@@ -1349,6 +1352,10 @@ fn string_literal(value: &str) -> String {
 
 fn float_literal(value: f64) -> String {
     format!("{value:?}_f64")
+}
+
+fn harness_commit_literal(harness_commit: HarnessCommit) -> String {
+    format!("HarnessCommit::{harness_commit:?}")
 }
 
 fn option_float_literal(value: Option<f64>) -> String {
