@@ -22,16 +22,3 @@ jobs:
       - name: run
         run: |
           cd /tmp/w/t; GIT_AUTHOR_NAME=x ../client/bin/python -m pytest -s -q -p no:cacheprovider test/probe_test.py 2>&1 | cut -c1-1500
-  report:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 0}
-      - run: python3 probe/report_probe.py
-  rust:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 0}
-      - run: bash probe/rust.sh

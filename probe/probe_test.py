@@ -92,7 +92,7 @@ class Srv:
                 "MODAL_TOKEN_SECRET": self.cred[1], "MODAL_ENVIRONMENT": "main", "TMPDIR": str(self.tmp), "COLUMNS": "400", **extra}
 
     def reset(self):
-        self.s.images.clear(); self.s.app_functions.clear(); self.calls.clear(); self.containers.clear()
+        self.s.images.clear(); self.s.app_functions.__init__(); self.calls.clear(); self.containers.clear()
         self.s.function_id_for_function_call.clear()
 
     def popen(self, argv, cwd, extra={}):
