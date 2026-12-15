@@ -1,0 +1,37 @@
+name: probe
+on: {push: {branches: ["agents/probe-4v-*"]}}
+jobs:
+  modal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: astral-sh/setup-uv@v6
+      - name: set up
+        run: |
+          set -eux
+          W=/tmp/w; mkdir -p $W; cd $W
+          uv venv -p 3.13 client; uv venv -p 3.12 ct-venv
+          uv pip install -p client/bin/python modal==1.7.0 pytest==9.1.0 pytest-asyncio==1.3.0 pytest-timeout fastapi httpx 'pyjwt[crypto]' packaging flaky python-dotenv
+          uv pip install -p ct-venv/bin/python modal==1.7.0
+          git init -q mc; cd mc; git remote add o https://github.com/modal-labs/modal-client; git fetch -q --depth 1 o e2b9471f55b160328439a347c117f87a21ac7b69; git checkout -q FETCH_HEAD; cd ..
+          mkdir t; cp -r mc/py/test t/test; cp $GITHUB_WORKSPACE/probe/probe_test.py t/test/
+          printf '[pytest]\nasyncio_default_fixture_loop_scope = session\nasyncio_default_test_loop_scope = session\ntimeout = 600\n' > t/pytest.ini
+          sudo mkdir -p /app/target/release /base/target/release; sudo chown -R $USER /app /base
+      - name: run
+        run: |
+          cd /tmp/w/t; GIT_AUTHOR_NAME=x ../client/bin/python -m pytest -s -q -p no:cacheprovider test/probe_test.py 2>&1 | cut -c1-1500
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: python3 probe/report_probe.py
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: bash probe/rust.sh
