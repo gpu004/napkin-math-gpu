@@ -517,7 +517,7 @@ fn append_unused_links(out: &mut String, gpu_profile: &Profile) {
     let _ = writeln!(
         out,
         "nvlink      {} per-GPU datasheet aggregate, both directions (not used here)",
-        fmt_gbps(gpu_profile.ceiling.nvlink_gbps, 3)
+        fmt_gbps(gpu_profile.ceiling.nvlink.both_directions_gbps, 3)
     );
     if let Some(network) = &gpu_profile.ceiling.network {
         let _ = writeln!(

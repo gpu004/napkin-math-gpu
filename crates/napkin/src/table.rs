@@ -831,7 +831,7 @@ pub fn compare(profiles: &[Profile], exact: bool) -> String {
             "HBM",
             "Dense BF16",
             "BF16 ridge",
-            "NVLink",
+            "NVLink, both directions",
             "Host link",
             "Launch",
             "Basis",
@@ -865,7 +865,7 @@ pub fn compare(profiles: &[Profile], exact: bool) -> String {
                 &fmt_gbps(rates.hbm_gbps, sig),
                 &bf16,
                 &ridge,
-                &fmt_gbps(p.ceiling.nvlink_gbps, sig),
+                &fmt_gbps(p.ceiling.nvlink.both_directions_gbps, sig),
                 &host_link,
                 &rates
                     .launch_us

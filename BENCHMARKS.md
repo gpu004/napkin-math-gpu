@@ -13,7 +13,7 @@ not itself a measurement methodology.
 | --- | --- | --- |
 | Peak FLOPs by dtype | NVIDIA product datasheet | Dense/sparse convention, precision, form factor, source URL, published value |
 | HBM bandwidth and capacity | NVIDIA product datasheet | Theoretical bandwidth and capacity |
-| NVLink generation and peak bandwidth | NVIDIA product or system datasheet | Per-GPU theoretical aggregate and topology assumptions |
+| NVLink generation and peak bandwidth | NVIDIA product or system datasheet | Per-GPU theoretical total with both directions summed, and topology assumptions |
 | Network between machines (RDMA) | NVIDIA system datasheet, until NCCL Tests runs across nodes | Per-GPU NIC line rate, GPUs per machine, order-of-magnitude latency, source URL |
 | CPU↔GPU and GPU↔GPU bandwidth | NVIDIA NVBandwidth | Version, command, topology, raw JSON, normalized directional values |
 | P2P latency and connectivity | CUDA Samples `p2pBandwidthLatencyTest` | Pinned CUDA Samples revision, command, raw matrix |

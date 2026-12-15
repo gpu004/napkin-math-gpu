@@ -579,7 +579,7 @@ mod tests {
     use hegel::generators as gs;
 
     use super::*;
-    use crate::profile::{Ceiling, HarnessCommit, Measured, RunMode};
+    use crate::profile::{Ceiling, HarnessCommit, Measured, Nvlink, RunMode};
 
     fn near(actual: f64, expected: f64) {
         let difference = (actual - expected).abs();
@@ -661,7 +661,9 @@ mod tests {
             memory_gb: 80.0,
             ceiling: Ceiling {
                 hbm_gbps: 2000.0,
-                nvlink_gbps: 300.0,
+                nvlink: Nvlink {
+                    both_directions_gbps: 900.0,
+                },
                 compute_tflops: compute.clone(),
                 source: "fixture".to_owned(),
                 network: None,
@@ -1239,12 +1241,12 @@ mod tests {
     fn ceiling_g2g_has_no_latency_and_is_a_lower_bound() {
         let mut workload = copies_only(Transfer::default(), CopyMode::Sync);
         workload.g2g = Transfer {
-            bytes: 300e9,
+            bytes: 900e9,
             copies: 1,
         };
         let e = estimate(&fixture(), &workload, Mode::Serial, true).unwrap();
         let g2g = e.g2g.unwrap();
-        assert!((g2g.seconds - 1.0).abs() < 1e-12);
+        assert!((g2g.seconds - 2.0).abs() < 1e-12);
         assert_eq!(g2g.lower_bound, Some(LowerBound::NoLatency));
         assert!(e.is_lower_bound());
     }

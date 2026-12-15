@@ -179,7 +179,7 @@ inferred.
 ## Other GPUs
 
 <!-- napkin compare -->
-| GPU | Memory | HBM | Dense BF16 | BF16 ridge | NVLink | Host link | Launch | Basis | Transfer basis |
+| GPU | Memory | HBM | Dense BF16 | BF16 ridge | NVLink, both directions | Host link | Launch | Basis | Transfer basis |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
 | A100 SXM 80GB | 80 GB | 2 TB/s | 300 TFLOP/s | 150 FLOP/B | 600 GB/s | 20 GB/s Gen4 x16 | 3 μs | napkin-bench 2026-10-12 | NVBandwidth 2026-10-12 |
 | H100 SXM 80GB | 80 GB | 3 TB/s | 700 TFLOP/s | 230 FLOP/B | 900 GB/s | 60 GB/s Gen5 x16 | 2 μs | napkin-bench 2026-10-12 | NVBandwidth 2026-10-12 |
@@ -268,6 +268,11 @@ already contains a synchronize, so neither `L_launch` nor the launch + sync
 round trip is added to copies, and copies are not counted as launches. Without
 a measured `L_copy` (for example `--ceiling`), napkin uses `bytes / P` alone,
 prints `≥`, and says why.
+
+For GPU-to-GPU copies, the `--ceiling` rate is half the NVLink figure NVIDIA
+publishes, because that figure adds both directions and a copy uses one. An
+H100 is sold as 900 GB/s, which is 450 GB/s each way, so moving 900 GB takes at
+least 900 / 450 = 2 s.
 
 ### Copy latency and the break-even size
 
@@ -536,10 +541,11 @@ Eight GPUs give about 4x over the hypothetical one-GPU 49 ms, not 8x, and at
 this batch communication is half the step. The 128 KiB AllReduce sits in the
 latency regime of the curve: dividing it by the 479 GB/s bus bandwidth NCCL
 reaches at 4 GiB would claim 0.48 μs, 80x too fast. The 395 GB/s peer-copy
-rate and the 900 GB/s datasheet NVLink figure answer different questions and
-are not used. The same message costs 11.1 μs on two H100s, but two GPUs cannot
-hold this working set, and `napkin collective` refuses counts and topologies
-it has no curve for (`--count 4` is an error) rather than scaling a curve.
+rate and the 900 GB/s datasheet NVLink total (450 GB/s each way) answer
+different questions and are not used. The same message costs 11.1 μs on two
+H100s, but two GPUs cannot hold this working set, and `napkin collective`
+refuses counts and topologies it has no curve for (`--count 4` is an error)
+rather than scaling a curve.
 
 ### Across machines: a datasheet RDMA link
 
@@ -558,9 +564,9 @@ latency     5 μs one-way
 
 The 400 Gbit/s NIC per GPU comes from NVIDIA's [DGX H100 user
 guide](https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html).
-It is a line rate, a ceiling like the 900 GB/s NVLink figure, not what NCCL
-achieves. NVIDIA publishes no end-to-end latency for it, so 5 μs is the order
-of magnitude from Simon's [GPU ↔ GPU RDMA
+It is a line rate, a ceiling like an H100's 450 GB/s each way over NVLink, not
+what NCCL achieves. NVIDIA publishes no end-to-end latency for it,
+so 5 μs is the order of magnitude from Simon's [GPU ↔ GPU RDMA
 row](https://github.com/sirupsen/napkin-math). That row rounds the same link
 to 40 GiB/s (43 GB/s), below the 50 GB/s (46.6 GiB/s) line rate.
 

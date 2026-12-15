@@ -6,13 +6,15 @@
   "memory_gb": 80,
   "ceiling": {
     "hbm_gbps": 2039,
-    "nvlink_gbps": 600,
+    "nvlink": {
+      "both_directions_gbps": 600
+    },
     "compute_tflops": {
       "bf16": 312,
       "fp16": 312,
       "tf32": 156,
       "fp32": 19.5
     },
-    "source": "https://www.nvidia.com/en-us/data-center/a100/ — NVIDIA publishes sparse BF16/FP16/TF32 tensor figures; dense shown at half. FP32 is the non-tensor rate."
+    "source": "https://www.nvidia.com/en-us/data-center/a100/ — NVIDIA publishes sparse BF16/FP16/TF32 tensor figures; dense shown at half. FP32 is the non-tensor rate. NVLink 600 GB/s is both directions summed, 12 links × 25 GB/s each way: https://developer.nvidia.com/blog/nvidia-ampere-architecture-in-depth/ (checked 2026-12-15)."
   }
 }

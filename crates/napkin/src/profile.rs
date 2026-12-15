@@ -133,8 +133,60 @@ mod tests {
         assert!(rates.h2d_latency_us.is_none());
         assert!(rates.g2g_latency_us.is_none());
         assert_eq!(rates.g2g.basis, Basis::Datasheet);
-        assert!((rates.g2g.gbps - b200.ceiling.nvlink_gbps).abs() < f64::EPSILON);
         Ok(())
+    }
+
+    #[test]
+    fn ceiling_g2g_is_one_direction_of_nvlink() {
+        let one_way = builtin()
+            .iter()
+            .map(|profile| (profile.id.as_str(), profile.rates(true).g2g.gbps))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            one_way,
+            [
+                ("a100", 300.0),
+                ("h100", 450.0),
+                ("b200", 900.0),
+                ("b300", 900.0)
+            ]
+        );
+    }
+
+    // Fails when a profile lists NVLink one way instead of both directions
+    // summed: an H100 entered as 450 GB/s would get a 225 GB/s ceiling, below
+    // the 395 GB/s it measures.
+    #[test]
+    fn measured_g2g_rates_stay_below_the_one_way_ceiling() {
+        for profile in builtin() {
+            let ceiling = profile.ceiling.nvlink.one_way_gbps();
+            let runs = profile
+                .measured
+                .iter()
+                .chain(profile.repeats.iter().map(|repeat| &repeat.measured));
+            let rates = runs
+                .flat_map(|run| [run.g2g_gbps, run.g2g_forward_gbps, run.g2g_reverse_gbps])
+                .flatten()
+                .chain(
+                    profile
+                        .nvbandwidth
+                        .iter()
+                        .flat_map(|evidence| &evidence.bandwidths)
+                        .filter(|rate| {
+                            matches!((rate.src, rate.dst), (Endpoint::Gpu(_), Endpoint::Gpu(_)))
+                        })
+                        .map(|rate| rate.gbps),
+                )
+                .collect::<Vec<_>>();
+            assert!(!rates.is_empty(), "{} has no g2g rate", profile.id);
+            for gbps in rates {
+                assert!(
+                    gbps <= ceiling,
+                    "{} measures {gbps} GB/s one way, above its {ceiling} GB/s NVLink ceiling",
+                    profile.id
+                );
+            }
+        }
     }
 
     #[test]

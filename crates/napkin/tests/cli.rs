@@ -123,6 +123,27 @@ fn estimate_rejects_h2d_on_datasheet_gpu() {
 }
 
 #[test]
+fn ceiling_g2g_charges_one_direction_of_nvlink() {
+    let (stdout, stderr, code) = napkin(&[
+        "estimate",
+        "--gpu",
+        "h100",
+        "--flops",
+        "0",
+        "--bytes",
+        "0",
+        "--g2g",
+        "900GB",
+        "--ceiling",
+    ]);
+    assert_eq!(code, 0, "{stderr}");
+    assert!(
+        stdout.contains("g2g         ≥ 2 s   1 sync copy: 900 GB / 450 GB/s"),
+        "{stdout}"
+    );
+}
+
+#[test]
 fn estimate_rejects_garbage_units() {
     let (_, _, code) = napkin(&[
         "estimate", "--gpu", "h100", "--dtype", "bf16", "--flops", "oops", "--bytes", "1TB",

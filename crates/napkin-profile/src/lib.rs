@@ -60,9 +60,7 @@ impl fmt::Display for Dtype {
 pub struct Ceiling {
     /// Theoretical HBM bandwidth, GB/s (10^9 bytes/s).
     pub hbm_gbps: f64,
-    /// Per-GPU `NVLink` aggregate as NVIDIA publishes it, both directions
-    /// summed, GB/s: H100 is 18 links × 50 GB/s = 900 GB/s, 450 GB/s each way.
-    pub nvlink_gbps: f64,
+    pub nvlink: Nvlink,
     /// Dense peak throughput per dtype, TFLOP/s (10^12 FLOP/s).
     pub compute_tflops: BTreeMap<Dtype, f64>,
     /// Source URLs and how the figures were derived.
@@ -70,6 +68,28 @@ pub struct Ceiling {
     /// Scale-out link between machines; `None` until a sourced figure exists.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub network: Option<Network>,
+}
+
+/// `NVLink` bandwidth of one GPU to all its peers together.
+///
+/// NVIDIA publishes the sum of both directions, but a copy from one GPU to
+/// another uses only one. The figure is kept in its own type so that it cannot
+/// stand in for a one-way rate: an H100 has 18 links × 25 GB/s each way, sold
+/// as 900 GB/s, and `napkin estimate --ceiling --g2g 900GB` must divide by
+/// 450 GB/s.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Nvlink {
+    /// Datasheet total, both directions summed, GB/s (10^9 bytes/s).
+    pub both_directions_gbps: f64,
+}
+
+impl Nvlink {
+    /// The most one GPU can send, or receive, over `NVLink`, GB/s.
+    #[must_use]
+    pub fn one_way_gbps(self) -> f64 {
+        self.both_directions_gbps / 2.0
+    }
 }
 
 /// Datasheet RDMA link from one GPU to a GPU in another machine. Nothing here
@@ -239,7 +259,7 @@ impl Profile {
                 })
             })
             .unwrap_or(TransferRate {
-                gbps: self.ceiling.nvlink_gbps,
+                gbps: self.ceiling.nvlink.one_way_gbps(),
                 basis: Basis::Datasheet,
             });
         Rates {
@@ -770,7 +790,7 @@ pub struct ComputeRate {
     pub basis: Basis,
 }
 
-/// One transfer throughput and its evidence source.
+/// One transfer's one-way throughput and its evidence source.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TransferRate {
     pub gbps: f64,
@@ -808,12 +828,12 @@ mod tests {
     #[test]
     fn network_is_optional_and_converts_bits_to_bytes() {
         let without: Ceiling = serde_json::from_str(
-            r#"{"hbm_gbps": 1, "nvlink_gbps": 1, "compute_tflops": {}, "source": "s"}"#,
+            r#"{"hbm_gbps": 1, "nvlink": {"both_directions_gbps": 1}, "compute_tflops": {}, "source": "s"}"#,
         )
         .unwrap();
         assert!(without.network.is_none());
         let with: Ceiling = serde_json::from_str(
-            r#"{"hbm_gbps": 1, "nvlink_gbps": 1, "compute_tflops": {}, "source": "s",
+            r#"{"hbm_gbps": 1, "nvlink": {"both_directions_gbps": 1}, "compute_tflops": {}, "source": "s",
                 "network": {"system": "DGX", "nic_gbit_per_gpu": 400, "gpus_per_node": 8,
                             "latency_us": 5, "source": "https://example.com"}}"#,
         )
@@ -1066,13 +1086,13 @@ mod tests {
     fn profile_rejects_fields_it_does_not_define() {
         let json = r#"{"id": "gpu", "name": "GPU", "architecture": "Arch", "modal_gpu": "GPU",
             "memory_gb": 80, "price_per_hour": 2.5,
-            "ceiling": {"hbm_gbps": 1, "nvlink_gbps": 1, "compute_tflops": {}, "source": "s"}}"#;
+            "ceiling": {"hbm_gbps": 1, "nvlink": {"both_directions_gbps": 1}, "compute_tflops": {}, "source": "s"}}"#;
         assert!(
             serde_json::from_str::<Profile>(json)
                 .err()
                 .is_some_and(|error| error.to_string().contains("price_per_hour"))
         );
-        let ceiling = r#"{"hbm_gbps": 1, "nvlink_gbps": 1, "compute_tflops": {}, "source": "s",
+        let ceiling = r#"{"hbm_gbps": 1, "nvlink": {"both_directions_gbps": 1}, "compute_tflops": {}, "source": "s",
             "usd_per_hour": 2.5}"#;
         assert!(serde_json::from_str::<Ceiling>(ceiling).is_err());
         let network = r#"{"system": "DGX", "nic_gbit_per_gpu": 400, "gpus_per_node": 8,

@@ -9,8 +9,8 @@ use napkin_profile::collective::{Collective, CollectiveEvidence, Curve, CurvePoi
 use napkin_profile::committed::{parse_measured, parse_repeat};
 use napkin_profile::{
     Access, Bandwidth, Ceiling, CopyPath, Dtype, Endpoint, GemmAlgo, GemmCheck, GemmShape,
-    GemmShapeSuite, GpuState, HarnessCommit, Latency, Measured, Network, Nvbandwidth, Profile,
-    Repeat, RoundState, Span, Statistic,
+    GemmShapeSuite, GpuState, HarnessCommit, Latency, Measured, Network, Nvbandwidth, Nvlink,
+    Profile, Repeat, RoundState, Span, Statistic,
 };
 use serde::Deserialize;
 
@@ -664,9 +664,9 @@ fn validate_ceiling(id: &str, ceiling: &Ceiling) -> Result<(), String> {
     if ceiling.hbm_gbps <= 0.0 {
         return Err(format!("profile {id:?} has nonpositive ceiling.hbm_gbps"));
     }
-    if ceiling.nvlink_gbps <= 0.0 {
+    if ceiling.nvlink.both_directions_gbps <= 0.0 {
         return Err(format!(
-            "profile {id:?} has nonpositive ceiling.nvlink_gbps"
+            "profile {id:?} has nonpositive ceiling.nvlink.both_directions_gbps"
         ));
     }
     if ceiling.compute_tflops.is_empty() {
@@ -914,7 +914,7 @@ fn emit_profile(profile: &Profile, generated: &mut String) {
     } = profile;
     let Ceiling {
         hbm_gbps,
-        nvlink_gbps,
+        nvlink,
         compute_tflops,
         source,
         network,
@@ -954,12 +954,7 @@ fn emit_profile(profile: &Profile, generated: &mut String) {
         "hbm_gbps",
         &float_literal(*hbm_gbps),
     );
-    emit_field(
-        generated,
-        "            ",
-        "nvlink_gbps",
-        &float_literal(*nvlink_gbps),
-    );
+    emit_field(generated, "            ", "nvlink", &emit_nvlink(*nvlink));
     emit_field(
         generated,
         "            ",
@@ -1009,6 +1004,16 @@ fn emit_repeats(id: &str, repeats: &[Repeat], generated: &mut String) {
             measured_literal(&repeat.measured),
         );
     }
+}
+
+fn emit_nvlink(nvlink: Nvlink) -> String {
+    let Nvlink {
+        both_directions_gbps,
+    } = nvlink;
+    format!(
+        "Nvlink {{ both_directions_gbps: {} }}",
+        float_literal(both_directions_gbps)
+    )
 }
 
 fn emit_network(network: &Network) -> String {
