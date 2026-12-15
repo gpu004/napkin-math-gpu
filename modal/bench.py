@@ -14,11 +14,13 @@ profiles/repeats/<gpu>/ with the host it ran on; the canonical profile is left
 alone.
 
 Every run records the commit it was built from as `harness_commit`. A run that
-writes a profile refuses to start while this launcher or a file it copies into
-the image differs from that commit. A --quick run then records "not recorded".
+writes a profile refuses to request a GPU while this launcher or a file it
+copies into the image differs from that commit. A --quick run then records
+"not recorded".
 """
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -37,8 +39,15 @@ NOT_RECORDED = "not recorded"
 
 
 def _git(*args: str) -> str:
+    """Run git on the repository that holds this file.
+
+    Git sets GIT_DIR and GIT_INDEX_FILE for its hooks, and they override `cwd`.
+    Without dropping them, a launch from a hook would describe the repository
+    being committed to, which can be a different one.
+    """
+    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
     return subprocess.run(
-        ["git", *args], cwd=ROOT, capture_output=True, text=True, check=True
+        ["git", *args], cwd=ROOT, env=env, capture_output=True, text=True, check=True
     ).stdout
 
 
@@ -118,8 +127,6 @@ def _run_on_host(gpu_request: str, harness_commit: str) -> dict:
     2-GPU containers can still share one 8-GPU node unless the provider or
     region differs.
     """
-    import os
-
     measured = json.loads(_run(False, gpu_request, harness_commit))
     smi = subprocess.run(
         ["nvidia-smi", "--query-gpu=uuid", "--format=csv,noheader"],

@@ -10,6 +10,7 @@ Usage:
 import contextlib
 import importlib.util
 import io
+import os
 import shutil
 import subprocess
 import sys
@@ -60,9 +61,15 @@ class HarnessCommitTest(unittest.TestCase):
         file.write_text(text)
 
     def git(self, *args: str) -> str:
+        """Run git on the temporary repository, even when a commit hook runs this file.
+
+        Git gives its hooks GIT_DIR and GIT_INDEX_FILE. If they stayed set, the
+        fixture's `git add` and `git commit` would change the real repository.
+        """
         return subprocess.run(
             ["git", *GIT_IDENTITY, *args],
             cwd=self.root,
+            env={name: value for name, value in os.environ.items() if not name.startswith("GIT_")},
             capture_output=True,
             text=True,
             check=True,
@@ -132,6 +139,28 @@ class HarnessCommitTest(unittest.TestCase):
                 self.write(path, "new\n")
                 self.assert_only_quick_runs_start(path)
                 (self.root / path).unlink()
+
+    def test_untracked_files_block_when_git_is_configured_to_hide_them(self) -> None:
+        self.git("config", "status.showUntrackedFiles", "no")
+        self.write("crates/napkin-bench/build.rs", "new\n")
+        self.assert_only_quick_runs_start("crates/napkin-bench/build.rs")
+
+    def test_commit_hook_environment_does_not_redirect_git(self) -> None:
+        decoy = self.root / "decoy" / ".git"
+        self.git("init", "--quiet", str(decoy.parent))
+
+        def decoy_files() -> dict[Path, bytes]:
+            return {file: file.read_bytes() for file in decoy.rglob("*") if file.is_file()}
+
+        before = decoy_files()
+        hook = {"GIT_DIR": str(decoy), "GIT_INDEX_FILE": str(decoy / "index")}
+        with mock.patch.dict(os.environ, hook):
+            self.write("README.md", "edited\n")
+            self.git("add", "README.md")
+            self.git("commit", "--quiet", "--message", "from a hook")
+            self.commit = self.git("rev-parse", "HEAD").strip()
+            self.assert_full_runs_record_the_commit()
+        self.assertEqual(decoy_files(), before)
 
     def test_edited_launcher_blocks(self) -> None:
         with (self.root / "modal" / "bench.py").open("a") as launcher:

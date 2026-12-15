@@ -964,10 +964,10 @@ napkin readme --write README.md PROBLEMS.md  # refreshes the tables
 ```
 
 - `harness_commit`: the commit of this repository the run was built from, for
-  the run and for its `gemm_shapes` suite. `modal/bench.py` refuses to start a
-  run that writes a profile while the files it builds from differ from that
-  commit. Runs up to 2026-11-05 did not record it, and the build rejects newer
-  ones that do not.
+  the run and for its `gemm_shapes` suite. `modal/bench.py` refuses to request
+  a GPU for a run that writes a profile while the files it builds from differ
+  from that commit. Runs up to 2026-11-05 did not record it, and the build
+  rejects newer ones that do not.
 - `launch_us`: back-to-back empty-kernel launches, CUDA-event timed.
 - `sync_us`: launch plus stream-synchronize round trip, wall clock.
 - `host_copy_gbps`: pinned host memcpy on min(8, cpus) threads; read + write
@@ -983,9 +983,10 @@ napkin readme --write README.md PROBLEMS.md  # refreshes the tables
   - The 2026-10-12 profiles predate the fix, so they include that cost.
   - The 2026-11-05 repeats very likely include it too. Known: they were captured
     from 23:42 to 23:50 UTC, after the fix was merged at 23:33, and did not
-    record their harness commit. The commit that added them (`4b5051e`) still
-    has the old loop, and the H100 repeats read 8.9, 10.6, and 11.5 μs, none
-    near 6.0 μs. Inferred from that: they ran the old loop.
+    record their harness commit. The commit that first added them, `4b5051e` on
+    the branch of [#37](https://github.com/gpu004/napkin-math-gpu/pull/37),
+    still has the old loop, and the H100 repeats read 8.9, 10.6, and 11.5 μs,
+    none near 6.0 μs. Inferred from that: they ran the old loop.
 - `hbm_gbps`: 512 MiB device-to-device memcpy; read + write counted (2x).
 - `elementwise_gbps`: NVRTC `c[i] = a[i] + b[i]` fp32; two reads + one write (3x).
 - `hbm_latency_ns`: single-thread pointer chase over a random cycle in a
