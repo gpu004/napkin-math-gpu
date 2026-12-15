@@ -170,6 +170,11 @@ and the driver, which is where these runs differed, so read them as orders of
 magnitude. The repeats ran on 2026-11-05, three weeks after
 the canonical runs, and the A100 and H100 machines had moved from driver
 580.95.05 to 610.57.04 in between, so this spread mixes machine and software.
+The canonical host → device latencies read too high, because they predate the
+fix for [#32](https://github.com/gpu004/napkin-math-gpu/issues/32). The repeats
+were captured after that fix was merged, but very likely ran without it and
+read too high as well; [Benchmarks](#benchmarks) says what is known and what is
+inferred.
 
 ## Other GPUs
 
@@ -971,10 +976,16 @@ napkin readme --write README.md PROBLEMS.md  # refreshes the tables
   that cross the link.
 - `h2d_latency_us` / `d2h_latency_us`: 4-byte synchronous copies, wall clock;
   each sample includes the stream synchronize, so it is a per-copy fixed cost,
-  not a bandwidth. The 2026-10-12 profiles predate
-  [#32](https://github.com/gpu004/napkin-math-gpu/issues/32): their H2D copies
+  not a bandwidth. Until the fix for
+  [#32](https://github.com/gpu004/napkin-math-gpu/issues/32), each H2D sample
   also allocated and freed the 4-byte destination, which on `H100!:2` read
-  8.9 μs against 6.0 μs for the copy alone.
+  8.9 μs against 6.0 μs for the copy and synchronize alone.
+  - The 2026-10-12 profiles predate the fix, so they include that cost.
+  - The 2026-11-05 repeats very likely include it too. Known: they were captured
+    from 23:42 to 23:50 UTC, after the fix was merged at 23:33, and did not
+    record their harness commit. The commit that added them (`4b5051e`) still
+    has the old loop, and the H100 repeats read 8.9, 10.6, and 11.5 μs, none
+    near 6.0 μs. Inferred from that: they ran the old loop.
 - `hbm_gbps`: 512 MiB device-to-device memcpy; read + write counted (2x).
 - `elementwise_gbps`: NVRTC `c[i] = a[i] + b[i]` fp32; two reads + one write (3x).
 - `hbm_latency_ns`: single-thread pointer chase over a random cycle in a
