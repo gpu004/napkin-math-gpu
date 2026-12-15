@@ -1,6 +1,7 @@
 //! GPU profile types shared by the estimator and benchmark harness.
 
 pub mod collective;
+pub mod committed;
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -640,7 +641,7 @@ impl Measured {
     ///
     /// # Errors
     /// Returns an error naming the first rule the run breaks.
-    pub fn check_canonical(&self, modal_gpu: &str) -> Result<(), String> {
+    fn check_canonical(&self, modal_gpu: &str) -> Result<(), String> {
         if self.mode == RunMode::Quick {
             return Err("it comes from a --quick run".to_owned());
         }
@@ -1046,5 +1047,12 @@ mod tests {
         let ceiling = r#"{"hbm_gbps": 1, "nvlink_gbps": 1, "compute_tflops": {}, "source": "s",
             "usd_per_hour": 2.5}"#;
         assert!(serde_json::from_str::<Ceiling>(ceiling).is_err());
+        let network = r#"{"system": "DGX", "nic_gbit_per_gpu": 400, "gpus_per_node": 8,
+            "latency_us": 5, "source": "https://example.com", "measured_gbps": 49}"#;
+        assert!(
+            serde_json::from_str::<Network>(network)
+                .err()
+                .is_some_and(|error| error.to_string().contains("measured_gbps"))
+        );
     }
 }

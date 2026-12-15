@@ -6,10 +6,11 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use napkin_profile::collective::{Collective, CollectiveEvidence, Curve, CurvePoint, Topology};
+use napkin_profile::committed::{parse_measured, parse_repeat};
 use napkin_profile::{
     Access, Bandwidth, Ceiling, CopyPath, Dtype, Endpoint, GemmAlgo, GemmCheck, GemmShape,
     GemmShapeSuite, GpuState, Latency, Measured, Network, Nvbandwidth, Profile, Repeat, RoundState,
-    Span, Statistic, tflops,
+    Span, Statistic,
 };
 use serde::Deserialize;
 
@@ -533,13 +534,8 @@ fn load_profiles(
         if let Some(measured_path) = measured_paths.get(id) {
             let json = fs::read_to_string(measured_path)
                 .map_err(|error| format!("cannot read {}: {error}", measured_path.display()))?;
-            let measured: Measured = serde_json::from_str(&json).map_err(|error| {
-                format!(
-                    "invalid measured profile JSON in {}: {error}",
-                    measured_path.display()
-                )
-            })?;
-            validate_measured(id, &profile.modal_gpu, &measured)?;
+            let measured = parse_measured(id, &profile.modal_gpu, &json)
+                .map_err(|error| format!("{}: {error}", measured_path.display()))?;
             profile.measured = Some(measured);
         }
         profiles.push(profile);
@@ -619,7 +615,8 @@ fn attach_repeats(mut profiles: Vec<Profile>, repeats_dir: &Path) -> Result<Vec<
             let path = file
                 .map_err(|error| format!("cannot read entry in {}: {error}", dir.display()))?
                 .path();
-            let repeat = load_repeat(&path, id, &profile.modal_gpu, canonical)?;
+            let repeat = load_repeat(&path, id, &profile.modal_gpu, canonical)
+                .map_err(|error| format!("{}: {error}", path.display()))?;
             profile.repeats.push(repeat);
         }
         // Repeats launched together can share a capture second; the task ID
@@ -632,9 +629,6 @@ fn attach_repeats(mut profiles: Vec<Profile>, repeats_dir: &Path) -> Result<Vec<
     Ok(profiles)
 }
 
-/// Parses one repeat and checks it against the canonical run it will be
-/// compared with. A repeat must pass every check a canonical run passes, and
-/// match its Modal request and device, with one GPU UUID per device.
 fn load_repeat(
     path: &Path,
     id: &str,
@@ -642,45 +636,10 @@ fn load_repeat(
     canonical: &Measured,
 ) -> Result<Repeat, String> {
     if path.extension().and_then(|extension| extension.to_str()) != Some("json") {
-        return Err(format!("unexpected file in repeats: {}", path.display()));
+        return Err("unexpected file in repeats".to_owned());
     }
-    let json = fs::read_to_string(path)
-        .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
-    let repeat: Repeat = serde_json::from_str(&json)
-        .map_err(|error| format!("invalid repeat JSON in {}: {error}", path.display()))?;
-    validate_measured(id, modal_gpu, &repeat.measured)
-        .map_err(|error| format!("{}: {error}", path.display()))?;
-    require_same(
-        path,
-        "gpu_request",
-        &repeat.measured.gpu_request,
-        &canonical.gpu_request,
-    )?;
-    require_same(
-        path,
-        "device_name",
-        &repeat.measured.device_name,
-        &canonical.device_name,
-    )?;
-    if usize::try_from(repeat.measured.device_count).ok() != Some(repeat.host.gpu_uuids.len()) {
-        return Err(format!(
-            "{}: {} GPU UUIDs for {} devices",
-            path.display(),
-            repeat.host.gpu_uuids.len(),
-            repeat.measured.device_count
-        ));
-    }
-    Ok(repeat)
-}
-
-fn require_same(path: &Path, field: &str, repeat: &str, canonical: &str) -> Result<(), String> {
-    if repeat == canonical {
-        return Ok(());
-    }
-    Err(format!(
-        "{}: {field} {repeat:?} differs from the canonical profile's {canonical:?}",
-        path.display()
-    ))
+    let json = fs::read_to_string(path).map_err(|error| format!("cannot read: {error}"))?;
+    parse_repeat(id, modal_gpu, canonical, &json)
 }
 
 fn validate_transfer_cross_checks(profiles: &[Profile]) -> Result<(), String> {
@@ -744,119 +703,6 @@ fn validate_network(id: &str, network: &Network) -> Result<(), String> {
         return Err(format!(
             "profile {id:?} ceiling.network needs a system and an https:// source"
         ));
-    }
-    Ok(())
-}
-
-fn validate_measured(id: &str, modal_gpu: &str, measured: &Measured) -> Result<(), String> {
-    if let Some((name, _)) = measured.checks.iter().find(|(_, passed)| !**passed) {
-        return Err(format!(
-            "measured profile {id:?} has failing check {name:?}"
-        ));
-    }
-    measured.check_canonical(modal_gpu).map_err(|error| {
-        format!(
-            "measured profile {id:?} cannot be committed: {error}; commit only full runs of `modal run modal/bench.py --gpu {id}`"
-        )
-    })?;
-    if let Some(suite) = &measured.gemm_shapes {
-        validate_gemm_shape_suite(id, measured, suite)?;
-    }
-    Ok(())
-}
-
-fn validate_gemm_shape_suite(
-    id: &str,
-    measured: &Measured,
-    suite: &GemmShapeSuite,
-) -> Result<(), String> {
-    for (name, value) in [
-        ("captured_at", suite.captured_at.as_str()),
-        ("gpu_request", suite.gpu_request.as_str()),
-        ("device_name", suite.device_name.as_str()),
-        ("driver_version", suite.driver_version.as_str()),
-        ("cuda_version", suite.cuda_version.as_str()),
-        ("library", suite.library.as_str()),
-    ] {
-        if value.is_empty() {
-            return Err(format!(
-                "measured profile {id:?} GEMM shape suite has an empty {name}"
-            ));
-        }
-    }
-    if suite.device_name != measured.device_name {
-        return Err(format!(
-            "measured profile {id:?} GEMM shape suite names {:?}, profile names {:?}",
-            suite.device_name, measured.device_name
-        ));
-    }
-    if let Some((name, _)) = suite.checks.iter().find(|(_, passed)| !**passed) {
-        return Err(format!(
-            "measured profile {id:?} GEMM shape suite has failing check {name:?}"
-        ));
-    }
-    let mut shape_ids = std::collections::BTreeSet::new();
-    for shape in &suite.shapes {
-        if !shape_ids.insert((shape.name.as_str(), shape.dtype)) {
-            return Err(format!(
-                "measured profile {id:?} has duplicate GEMM shape ({:?}, {})",
-                shape.name, shape.dtype
-            ));
-        }
-        if shape.m == 0 || shape.n == 0 || shape.k == 0 {
-            return Err(format!(
-                "measured profile {id:?} GEMM shape {:?} has a zero dimension",
-                shape.name
-            ));
-        }
-        if !shape.check.passed {
-            return Err(format!(
-                "measured profile {id:?} GEMM shape {:?} {} has a failing correctness check",
-                shape.name, shape.dtype
-            ));
-        }
-        let key = shape.samples_key();
-        let check_key = format!("{key}_check");
-        if suite.checks.get(&check_key) != Some(&shape.check.passed) {
-            return Err(format!(
-                "measured profile {id:?} GEMM shape {:?} {} has a missing or inconsistent suite check {check_key:?}",
-                shape.name, shape.dtype
-            ));
-        }
-        let samples = suite.samples_ms.get(&key).ok_or_else(|| {
-            format!(
-                "measured profile {id:?} GEMM shape {:?} {} is missing suite.samples_ms[{key:?}]",
-                shape.name, shape.dtype
-            )
-        })?;
-        if samples.is_empty()
-            || samples
-                .iter()
-                .any(|sample| !sample.is_finite() || *sample <= 0.0)
-        {
-            return Err(format!(
-                "measured profile {id:?} GEMM shape {:?} {} has invalid round samples",
-                shape.name, shape.dtype
-            ));
-        }
-        let mut sorted = samples.clone();
-        sorted.sort_by(f64::total_cmp);
-        let median_ms = if sorted.len() % 2 == 0 {
-            let middle = sorted.len() / 2;
-            f64::midpoint(sorted[middle - 1], sorted[middle])
-        } else {
-            sorted[sorted.len() / 2]
-        };
-        let expected = tflops(shape.flops(), median_ms);
-        if !shape.tflops.is_finite()
-            || shape.tflops <= 0.0
-            || (shape.tflops - expected).abs() > expected.abs() * 1e-9
-        {
-            return Err(format!(
-                "measured profile {id:?} GEMM shape {:?} {} stores {} TFLOP/s, expected {expected} from median {median_ms} ms",
-                shape.name, shape.dtype, shape.tflops
-            ));
-        }
     }
     Ok(())
 }
