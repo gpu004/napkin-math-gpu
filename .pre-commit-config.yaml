@@ -37,7 +37,7 @@ repos:
         pass_filenames: false
         types_or: [rust, toml, json, markdown]
       - id: bench-launcher-test
-        name: modal/bench.py harness commit tests
+        name: modal/bench.py launcher tests
         entry: uv run --only-dev --locked python modal/bench_test.py
         language: system
         pass_filenames: false

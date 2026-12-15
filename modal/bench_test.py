@@ -1,4 +1,4 @@
-"""Tests for how bench.py names the harness commit.
+"""Tests for how bench.py names the harness commit and compares two harnesses.
 
 Each test runs real git in a temporary repository that holds a copy of bench.py.
 Modal is replaced by a stub, so nothing is uploaded and no GPU is requested.
@@ -8,8 +8,10 @@ Usage:
 """
 
 import contextlib
+import copy
 import importlib.util
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -20,8 +22,12 @@ from pathlib import Path
 from unittest import mock
 
 BENCH = Path(__file__).resolve().parent / "bench.py"
+H100 = BENCH.parent.parent / "profiles" / "h100.measured.json"
 
 GIT_IDENTITY = ("-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false")
+
+
+MAIN = "crates/napkin-bench/src/main.rs"
 
 
 def stub_modal(local: bool) -> mock.MagicMock:
@@ -34,7 +40,7 @@ def stub_modal(local: bool) -> mock.MagicMock:
     return modal
 
 
-class HarnessCommitTest(unittest.TestCase):
+class LauncherTest(unittest.TestCase):
     def setUp(self) -> None:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -47,7 +53,8 @@ class HarnessCommitTest(unittest.TestCase):
             "README.md",
         ):
             self.write(path, "committed\n")
-        self.write(".gitignore", "*.log\n")
+        self.write(MAIN, '"--quick" "--gpu-request" "--harness-commit" "--evidence"\n')
+        self.write(".gitignore", "*.log\n__pycache__/\n")
         (self.root / "modal").mkdir()
         shutil.copy(BENCH, self.root / "modal" / "bench.py")
         self.git("init", "--quiet")
@@ -75,16 +82,21 @@ class HarnessCommitTest(unittest.TestCase):
             check=True,
         ).stdout
 
-    def load(self, local: bool = True):
+    def load(self, *argv: str, local: bool = True):
         spec = importlib.util.spec_from_file_location("bench", self.root / "modal" / "bench.py")
         bench = importlib.util.module_from_spec(spec)
-        with mock.patch.dict(sys.modules, {"modal": stub_modal(local)}):
+        with (
+            mock.patch.dict(sys.modules, {"modal": stub_modal(local)}),
+            mock.patch.object(sys, "argv", ["modal", "run", "modal/bench.py", *argv]),
+        ):
             spec.loader.exec_module(bench)
         bench.FUNCS = {"h100": mock.MagicMock()}
         bench.FUNCS["h100"].remote.return_value = "{}\n"
         bench.REPEAT_FUNCS = {"h100": mock.MagicMock()}
         return bench
 
+
+class HarnessCommitTest(LauncherTest):
     def assert_only_quick_runs_start(self, reason: str) -> None:
         bench = self.load()
         for options in ({}, {"merge_shapes": True}, {"repeat": 3}):
@@ -140,6 +152,18 @@ class HarnessCommitTest(unittest.TestCase):
                 self.assert_only_quick_runs_start(path)
                 (self.root / path).unlink()
 
+    def test_finder_files_neither_block_nor_reach_the_image(self) -> None:
+        self.write("crates/.DS_Store", "finder\n")
+        self.write("crates/napkin-bench/src/.DS_Store", "finder\n")
+        self.assert_full_runs_record_the_commit()
+        self.write(".gitignore", "*.log\n__pycache__/\n.DS_Store\n")
+        self.assert_full_runs_record_the_commit()
+        bench = self.load()
+        add_local_dir = bench.modal.Image.from_registry.return_value.add_local_dir
+        add_local_dir.assert_called_once_with(
+            self.root / "crates", "/app/crates", copy=True, ignore=["**/.DS_Store"]
+        )
+
     def test_untracked_files_block_when_git_is_configured_to_hide_them(self) -> None:
         self.git("config", "status.showUntrackedFiles", "no")
         self.write("crates/napkin-bench/build.rs", "new\n")
@@ -177,7 +201,7 @@ class HarnessCommitTest(unittest.TestCase):
 
     def test_containers_never_run_git(self) -> None:
         with mock.patch.object(subprocess, "run") as run:
-            self.load(local=False)
+            self.load("--ab", "HEAD", local=False)
         run.assert_not_called()
 
     def test_every_file_copied_into_the_image_is_checked(self) -> None:
@@ -186,6 +210,315 @@ class HarnessCommitTest(unittest.TestCase):
         calls = image.add_local_file.call_args_list + image.add_local_dir.call_args_list
         copied = {str(Path(call.args[0]).relative_to(self.root)) for call in calls}
         self.assertEqual(copied | {"modal/bench.py"}, set(bench.HARNESS_PATHS))
+
+    def test_normal_run_builds_one_harness_and_runs_it_once(self) -> None:
+        bench = self.load("--gpu", "h100")
+        image = bench.modal.Image.from_registry.return_value
+        steps = [call.args[0] for call in image.run_commands.call_args_list]
+        self.assertEqual(
+            steps[1:],
+            [
+                "cd /app && /root/.cargo/bin/rustup toolchain install",
+                "cd /app && /root/.cargo/bin/cargo build --release -p napkin-bench",
+            ],
+        )
+        options = [call.kwargs for call in bench.app.function.call_args_list]
+        self.assertEqual(len(options), 8)
+        self.assertEqual({option["timeout"] for option in options}, {20 * 60})
+        with mock.patch.object(subprocess, "run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, stdout="{}\n", stderr="")
+            self.assertEqual(bench._run(True, "H100!:2", self.commit), "{}\n")
+        self.assertEqual(
+            run.call_args.args[0],
+            [
+                "/app/target/release/napkin-bench",
+                "--gpu-request",
+                "H100!:2",
+                "--harness-commit",
+                self.commit,
+                "--quick",
+            ],
+        )
+
+
+def h100_run(factor: float, **changes: float) -> dict:
+    """The committed H100 profile with every rate and latency scaled by `factor`."""
+    run = copy.deepcopy(json.loads(H100.read_text()))
+    for name, value in run.items():
+        if isinstance(value, float):
+            run[name] = value * factor
+    for dtype, value in run["compute_tflops"].items():
+        run["compute_tflops"][dtype] = value * factor
+    for shape in run["gemm_shapes"]["shapes"]:
+        shape["tflops"] *= factor
+    for name, value in changes.items():
+        run[name] = value * factor
+    return run
+
+
+BASE_NOISE = (1.0, 1.01, 0.99, 1.005)
+HEAD_NOISE = (1.003, 0.995, 1.008, 0.992)
+
+
+def issue_32_runs() -> tuple[list[dict], list[dict]]:
+    """Four runs per side: H2D latency goes from 8.9 to 6.0 us, the rest only varies by 1%."""
+    return (
+        [h100_run(factor, h2d_latency_us=8.9) for factor in BASE_NOISE],
+        [h100_run(factor, h2d_latency_us=6.0) for factor in HEAD_NOISE],
+    )
+
+
+class ComparisonTest(LauncherTest):
+    """The first commit is an old harness: no pinned Rust, no --harness-commit."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.git("rm", "--quiet", "rust-toolchain.toml")
+        self.write(MAIN, '"--quick" "--gpu-request"\n')
+        self.write("profiles/h100.json", "old profile\n")
+        self.git("add", "--all")
+        self.git("commit", "--quiet", "--message", "old harness")
+        self.old = self.git("rev-parse", "HEAD").strip()
+        self.git("revert", "--no-edit", "HEAD")
+        self.write("profiles/h100.json", "profile\n")
+        self.git("add", "--all")
+        self.git("commit", "--quiet", "--message", "new harness")
+        self.commit = self.git("rev-parse", "HEAD").strip()
+
+    def compare(self, *argv: str, outputs: list | None = None, **options) -> tuple:
+        """Run --ab with a container that answers from `outputs`, in the order of the runs."""
+        bench = self.load(*argv)
+        self.output = io.StringIO()
+
+        def container(commands: list[list[str]]) -> dict:
+            self.printed_before_gpu = self.output.getvalue()
+            runs = outputs or [h100_run(1.0)] * len(commands)
+            return {
+                "host": {"cloud_provider": "C", "region": "R", "gpu_uuids": ["GPU-1", "GPU-2"]},
+                "runs": [
+                    {"exit_code": 0, "stdout": json.dumps(run), "stderr": ""}
+                    if isinstance(run, dict)
+                    else {"exit_code": 1, "stdout": "", "stderr": run}
+                    for run in runs
+                ],
+            }
+
+        bench.AB_FUNCS = {"h100": mock.MagicMock()}
+        bench.AB_FUNCS["h100"].remote.side_effect = container
+        with contextlib.redirect_stdout(self.output):
+            bench.main(**options)
+        (commands,) = bench.AB_FUNCS["h100"].remote.call_args.args
+        (evidence,) = (self.root / "target" / "evidence").iterdir()
+        return bench, commands, evidence
+
+    def test_both_harnesses_run_in_an_order_that_cancels_drift(self) -> None:
+        bench, commands, _ = self.compare("--ab", self.old, ab=self.old)
+        sides = [command[0].split("/")[1] for command in commands]
+        self.assertEqual(sides, ["base", "app", "app", "base"] * 2)
+        positions = {
+            side: sum(index for index, other in enumerate(sides) if other == side) for side in sides
+        }
+        self.assertEqual(positions["base"], positions["app"])
+        self.assertIn("8 full harness runs", self.printed_before_gpu)
+        self.assertIn("H100!:2", self.printed_before_gpu)
+        bench.FUNCS["h100"].remote.assert_not_called()
+
+    def test_rounds_set_the_run_count_and_the_timeout(self) -> None:
+        bench, commands, _ = self.compare("--ab=HEAD", "--ab-rounds", "3", ab="HEAD", ab_rounds=3)
+        self.assertEqual(len(commands), 12)
+        timeouts = {
+            call.kwargs["name"]: call.kwargs["timeout"]
+            for call in bench.app.function.call_args_list
+        }
+        self.assertEqual(timeouts["ab_h100"], 12 * 20 * 60)
+        self.assertEqual(timeouts["bench_h100"], 20 * 60)
+        for rounds in ("0", "19"):
+            with self.assertRaisesRegex(ValueError, "--ab-rounds must be"):
+                self.load("--ab", "HEAD", "--ab-rounds", rounds)
+        self.assertLessEqual(18 * 4 * 20 * 60, 24 * 60 * 60)
+
+    def test_each_harness_gets_the_arguments_it_knows(self) -> None:
+        for quick in (False, True):
+            with self.subTest(quick=quick):
+                _, commands, evidence = self.compare("--ab", self.old, ab=self.old, quick=quick)
+                flags = ["--quick"] if quick else []
+                self.assertEqual(
+                    commands[0],
+                    ["/base/target/release/napkin-bench", "--gpu-request", "H100!:2", *flags],
+                )
+                self.assertEqual(
+                    commands[1],
+                    [
+                        "/app/target/release/napkin-bench",
+                        "--gpu-request",
+                        "H100!:2",
+                        "--harness-commit",
+                        self.commit,
+                        "--evidence",
+                        *flags,
+                    ],
+                )
+                shutil.rmtree(evidence)
+
+    def test_base_files_come_from_git_and_leave_the_checkout_alone(self) -> None:
+        self.write("README.md", "staged\n")
+        self.git("add", "README.md")
+        self.write("crates/napkin-bench/src/cuda.rs", "being edited\n")
+        before = self.git("status", "--porcelain"), self.git("diff", "--cached")
+        bench = self.load("--ab", self.old)
+        self.assertEqual((self.git("status", "--porcelain"), self.git("diff", "--cached")), before)
+        tree = bench.COMPARISON.base.tree
+        for path, text in (
+            ("crates/napkin-bench/src/cuda.rs", "committed\n"),
+            ("rust-toolchain.toml", "committed\n"),
+            ("profiles/h100.json", "old profile\n"),
+        ):
+            self.assertEqual((tree / path).read_text(), text)
+        image = bench.modal.Image.from_registry.return_value
+        copied = {
+            call.args[1]: call.args[0]
+            for call in image.add_local_file.call_args_list + image.add_local_dir.call_args_list
+        }
+        self.assertEqual(copied["/app/crates"], self.root / "crates")
+        self.assertEqual(copied["/base/crates"], tree / "crates")
+        self.assertEqual(copied["/base/profiles"], tree / "profiles")
+        self.assertNotIn("/app/profiles", copied)
+
+    def test_dirty_head_runs_and_the_report_says_so(self) -> None:
+        self.write("crates/napkin-bench/src/cuda.rs", "being edited\n")
+        _, commands, evidence = self.compare("--ab", "HEAD", ab="HEAD")
+        self.assertEqual(commands[0][-3:], ["--harness-commit", self.commit, "--evidence"])
+        self.assertEqual(commands[1][-3:], ["--harness-commit", "not recorded", "--evidence"])
+        report = (evidence / "report.md").read_text()
+        self.assertRegex(report, f"Head: dirty, .* differ from commit {self.commit}")
+        self.assertIn("crates/napkin-bench/src/cuda.rs", report)
+        self.assertNotIn("same commit", report)
+
+    def test_comparing_a_clean_head_with_itself_shows_the_noise_floor(self) -> None:
+        _, _, evidence = self.compare("--ab", "HEAD", ab="HEAD")
+        report = (evidence / "report.md").read_text()
+        self.assertIn("Both sides are the same commit", report)
+        self.assertNotIn("dirty", report)
+        self.assertIn("0 of 0 metrics", report)
+
+    def test_refs_without_a_harness_are_refused(self) -> None:
+        for ref in ("no-such-branch", "", "--quick"):
+            with self.subTest(ref), self.assertRaisesRegex(ValueError, "names no commit"):
+                self.load(f"--ab={ref}")
+        self.git("rm", "--quiet", "-r", "crates")
+        self.git("commit", "--quiet", "--message", "no harness")
+        self.git("checkout", "--quiet", self.commit)
+        with self.assertRaisesRegex(ValueError, "has no crates/napkin-bench"):
+            self.load("--ab", self.git("rev-parse", "HEAD@{1}").strip())
+
+    def test_options_that_write_profiles_are_refused(self) -> None:
+        bench = self.load("--ab", "HEAD")
+        bench.AB_FUNCS = {"h100": mock.MagicMock()}
+        for options, reason in (
+            ({"ab": "HEAD", "repeat": 2}, "drop --repeat"),
+            ({"ab": "HEAD", "merge_shapes": True}, "--merge-shapes"),
+            ({"ab_rounds": 3}, "--ab-rounds needs --ab"),
+        ):
+            with self.subTest(options), self.assertRaisesRegex(ValueError, reason):
+                bench.main(**options)
+        with self.assertRaisesRegex(RuntimeError, "not built for this --ab"):
+            bench.main(ab="main")
+        for functions in (bench.FUNCS, bench.REPEAT_FUNCS, bench.AB_FUNCS):
+            self.assertEqual(functions["h100"].mock_calls, [])
+
+    def test_only_evidence_is_written(self) -> None:
+        _, _, evidence = self.compare("--ab", self.old, ab=self.old)
+        self.assertEqual(self.git("status", "--porcelain").split(), ["??", "target/"])
+        names = sorted(file.name for file in evidence.iterdir())
+        sides = ("base", "head", "head", "base") * 2
+        runs = [f"{number:02}-{side}.json" for number, side in enumerate(sides, 1)]
+        self.assertEqual(names, [*runs, "report.md"])
+        self.assertIn((evidence / "report.md").read_text(), self.output.getvalue())
+
+    def test_a_failed_run_is_reported_and_keeps_the_others(self) -> None:
+        with self.assertRaisesRegex(RuntimeError, r"run 3 \(head\) exited 1"):
+            self.compare(
+                "--ab", "HEAD", ab="HEAD", outputs=[h100_run(1.0), h100_run(1.01), "check failed"]
+            )
+        (evidence,) = (self.root / "target" / "evidence").iterdir()
+        self.assertEqual((evidence / "03-head.stderr.txt").read_text(), "check failed")
+        self.assertIn("INCOMPLETE: 2 of 8", (evidence / "report.md").read_text())
+
+    def test_the_container_stops_at_the_first_failure(self) -> None:
+        bench = self.load("--ab", "HEAD")
+        commands = [["true"], ["false"], ["true"]]
+        with mock.patch.object(bench, "_host", return_value={}):
+            result = bench._run_in_turn(commands)
+        self.assertEqual([run["exit_code"] for run in result["runs"]], [0, 1])
+
+
+class ReportTest(LauncherTest):
+    def setUp(self) -> None:
+        super().setUp()
+        self.bench = self.load("--ab", "HEAD")
+
+    def report(self, base: list[dict], head: list[dict]) -> str:
+        runs = [("base", run) for run in base] + [("head", run) for run in head]
+        host = {"cloud_provider": "C", "region": "R", "gpu_uuids": ["GPU-1", "GPU-2"]}
+        return self.bench._report(self.bench.COMPARISON, "title", host, runs)
+
+    def rows(self, report: str) -> dict[str, list[str]]:
+        cells = [line.strip("| ").split(" | ") for line in report.splitlines() if "| `" in line]
+        return {row[0].strip("`"): row[1:] for row in cells}
+
+    def test_only_h2d_latency_moves_for_issue_32(self) -> None:
+        report = self.report(*issue_32_runs())
+        rows = self.rows(report)
+        self.assertEqual(next(iter(rows)), "h2d_latency_us")
+        self.assertEqual(
+            [name for name in rows if rows[name][-1] == "disjoint"], ["h2d_latency_us"]
+        )
+        self.assertEqual(
+            rows["h2d_latency_us"],
+            [
+                "8.922",
+                "5.994",
+                "0.672",
+                "8.811 to 8.989 (2.0%)",
+                "5.952 to 6.048 (1.6%)",
+                "disjoint",
+            ],
+        )
+        self.assertIn("compute_tflops.fp16", rows)
+        self.assertIn("gemm_shapes.prefill.bf16", rows)
+        self.assertRegex(report, "The same number in every run: .*`sm_count`")
+        self.assertIn("2.9% of metrics", report)
+
+    def test_disjoint_ranges_come_first_and_then_the_largest_change(self) -> None:
+        base = [{"a": 10.0, "b": 10.0, "c": 10.0, "d": 1.0}, {"a": 11.0, "b": 11, "c": 11, "d": 9}]
+        head = [{"a": 12.0, "b": 2.0, "c": 11.0, "d": 8.0}, {"a": 13.0, "b": 3, "c": 12, "d": 70}]
+        rows = self.rows(self.report(base, head))
+        self.assertEqual(list(rows), ["b", "a", "d", "c"])
+        self.assertEqual([row[-1] for row in rows.values()], ["disjoint"] * 2 + ["overlap"] * 2)
+
+    def test_metrics_on_one_side_are_listed(self) -> None:
+        base = [{"launch_us": 1.0, "old_us": 5.0}, {"launch_us": 2.0, "old_us": 6.0}]
+        head = [{"launch_us": 1.5, "sync_us": 7.0}, {"launch_us": 2.5, "sync_us": None}]
+        report = self.report(base, head)
+        self.assertIn("Only base reports `old_us`: 5 to 6", report)
+        self.assertIn("Only head reports `sync_us`: 7 to 7 (0.0%), in 1 of 2 runs", report)
+        self.assertEqual(list(self.rows(report)), ["launch_us"])
+
+    def test_old_and_odd_outputs_are_compared(self) -> None:
+        shape = {"name": "square", "dtype": "fp16", "tflops": 600.0, "m": 8192}
+        base = [{"gemm_shapes": [shape], "pcie_gen": None, "x": 0.0}]
+        head = [{"gemm_shapes": {"shapes": [shape | {"tflops": 660.0}]}, "x": 1.0}]
+        rows = self.rows(self.report(base, head))
+        self.assertEqual(rows["gemm_shapes.square.fp16"][2], "1.100")
+        self.assertEqual(rows["x"][2], "nan")
+
+    def test_quick_runs_are_marked(self) -> None:
+        run = {"mode": "quick", "launch_us": 1.0}
+        self.assertIn("QUICK RUNS", self.report([run], [run]))
+        self.assertNotIn("QUICK RUNS", self.report(*issue_32_runs()))
+
+    def test_one_side_without_a_run_is_no_comparison(self) -> None:
+        self.assertIn("nothing to compare", self.report([{"launch_us": 1.0}], []))
 
 
 if __name__ == "__main__":

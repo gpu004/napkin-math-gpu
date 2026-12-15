@@ -966,8 +966,16 @@ The numbers come from `napkin-bench` (Rust + cudarc), run on Modal:
 ```sh
 modal run modal/bench.py --gpu h100     # writes profiles/h100.measured.json
 modal run modal/bench.py --gpu h100 --repeat 3  # adds profiles/repeats/h100/*.json
+modal run modal/bench.py --gpu h100 --ab main   # what a harness edit moved; never writes a profile
 napkin readme --write README.md PROBLEMS.md  # refreshes the tables
 ```
+
+A run on another machine cannot show what an edit to a timed loop did: kernel
+launch alone differs by 22–150% between machines. `--ab main` runs the harness
+of `main` and yours in turn on the same GPUs, base head head base twice over,
+and writes the raw JSON and a report to `target/evidence/`. The report puts the
+metrics whose ranges do not overlap first. Run `--ab HEAD` on a clean checkout
+to see how many metrics do that with no change at all.
 
 - `harness_commit`: the commit of this repository the run was built from, for
   the run and for its `gemm_shapes` suite. `modal/bench.py` refuses to request

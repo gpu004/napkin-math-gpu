@@ -13,12 +13,14 @@ use napkin_profile::HarnessCommit;
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     let mut quick = false;
+    let mut evidence = false;
     let mut gpu_request = String::new();
     let mut harness_commit: Option<HarnessCommit> = None;
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
             "--quick" => quick = true,
+            "--evidence" => evidence = true,
             "--gpu-request" => {
                 i += 1;
                 if i >= args.len() {
@@ -43,7 +45,7 @@ fn main() -> ExitCode {
             }
             "--help" | "-h" => {
                 eprintln!(
-                    "usage: napkin-bench --harness-commit <40-hex commit> [--quick] [--gpu-request \"H100!:2\"]"
+                    "usage: napkin-bench --harness-commit <40-hex commit> [--quick] [--evidence] [--gpu-request \"H100!:2\"]"
                 );
                 return ExitCode::SUCCESS;
             }
@@ -60,9 +62,12 @@ fn main() -> ExitCode {
         );
         return ExitCode::from(2);
     };
-    if !quick && harness_commit == HarnessCommit::NotRecorded {
+    // `modal/bench.py --ab` passes `--evidence`: its output goes to
+    // `target/evidence/` and never becomes a profile, so it may come from edits
+    // that are not committed yet. The build rejects it as a profile all the same.
+    if !quick && !evidence && harness_commit == HarnessCommit::NotRecorded {
         eprintln!(
-            "napkin-bench: only a --quick run may be \"{harness_commit}\"; commit the harness and pass its full hash"
+            "napkin-bench: only a --quick or --evidence run may be \"{harness_commit}\"; commit the harness and pass its full hash"
         );
         return ExitCode::from(2);
     }

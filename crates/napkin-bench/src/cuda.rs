@@ -1107,6 +1107,10 @@ fn driver_version_string() -> String {
 
 /// Runs the whole suite and returns the `Measured` payload.
 ///
+/// Each name given to `record` is one timed loop. `tests/timed_loops.rs` lists
+/// the metrics each loop feeds, and `modal run modal/bench.py --gpu h100 --ab
+/// main` shows which metrics an edit here really moved.
+///
 /// # Errors
 /// Returns `BenchError` on any CUDA, NVRTC, or cuBLAS failure.
 #[expect(clippy::too_many_lines, reason = "sequential benchmark orchestration")]

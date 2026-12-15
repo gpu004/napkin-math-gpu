@@ -23,6 +23,7 @@ fn refuses_to_run_outside_modal() {
         &["--harness-commit", COMMIT][..],
         &["--quick", "--harness-commit", COMMIT],
         &["--quick", "--harness-commit", "not recorded"],
+        &["--evidence", "--harness-commit", "not recorded"],
     ] {
         let stderr = refusal(args).unwrap();
         assert!(stderr.contains("MODAL_TASK_ID"), "{args:?}: {stderr}");
@@ -38,7 +39,7 @@ fn refuses_to_run_without_a_usable_harness_commit() {
         (&["--harness-commit", ""], "40 lowercase hex digits"),
         (
             &["--harness-commit", "not recorded"],
-            "only a --quick run may be",
+            "only a --quick or --evidence run may be",
         ),
     ] {
         let stderr = refusal(args).unwrap();
