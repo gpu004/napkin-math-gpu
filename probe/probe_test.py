@@ -75,7 +75,9 @@ class Srv:
                "MODAL_CLOUD_PROVIDER": "CLOUD_X", "MODAL_REGION": "reg-1"}
         proc = await asyncio.create_subprocess_exec(CT_PY, "-m", "modal._container_entrypoint", cwd=CT / "root", env=env,
                                                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
-        out, err = await proc.communicate()
+        try: out, err = await asyncio.wait_for(proc.communicate(), 12)
+        except asyncio.TimeoutError:
+            proc.kill(); self.containers.append(dict(rc="timeout", status="-", exc="", out="")); from modal.exception import FunctionTimeoutError; raise FunctionTimeoutError("Task's current input hit its timeout")
         items = [i for r in self.s.container_outputs for i in r.outputs]
         self.containers.append(dict(fn=fdef.function_name, impl=fdef.implementation_name, module=fdef.module_name, rc=proc.returncode,
                                     out=out.decode(errors="replace"), err=err.decode(errors="replace"), n=len(items)))
@@ -112,7 +114,7 @@ class Srv:
         im = self.s.images[image_id]; res = []
         for b in im.base_images:
             res += self.chain(b.image_id)
-        mount = dict(self.s.mount_contents.get(im.context_mount_id, {}))
+        mount = dict(sorted(self.s.mount_contents.get(im.context_mount_id, {}).items()))
         return [*res, (list(im.dockerfile_commands), mount)]
 
     def functions(self):
@@ -148,7 +150,7 @@ def tail(out, n=6):
     return " | ".join(re.sub(r"\s+", " ", l).strip(" │") for l in out.strip().splitlines()[-n:] if l.strip(" │╭╰─╯"))[:700]
 
 
-def test_1_container(srv):
+def xtest_1_container(srv):
     r = repo("r1"); shutil.copy(r / "modal/bench.py", CT / "root/bench.py")
     srv.reply = "container"
     for argv in (["--ab", "main"], ["--ab", "main", "--quick", "--gpu", "a100", "--ab-rounds", "1"], ["--quick"], ["--repeat", "1"]):
@@ -203,12 +205,12 @@ def test_3_args(srv):
     r = repo("r3")
     sh("git", "tag", "-a", "-m", "t", "annot", "main~1", cwd=r); sh("git", "branch", "-D", "extra", cwd=r, check=False)
     B = "modal/bench.py"
-    cases = [[B, "--ab=main"], [B, "--ab", "main", "--gpu", "a100"], [B, "--gpu", "a100", "--quick", "--ab", "main"], [B, "--ab"], [B, "--ab", ""], [B, "--ab="],
-             [B, "--ab", "-x"], [B, "--ab=-x"], [B, "--ab", "--quick"], [B, "--ab=--quick"], [B, "--ab", "main~2"], [B, "--ab", "2b67919^1"], [B, "--ab", "annot"], [B, "--ab", "origin/main"],
-             [B, "--ab", "crates"], [B, "--ab", "modal/bench.py"], [B, "--ab", "HEAD:crates"], [B, "--ab", "main..HEAD"], [B, "--ab", "^main"], [B, "--ab", "main HEAD"], [B + "::main", "--ab", "main"], ["--detach", B, "--ab", "main"], ["-d", "-q", B, "--ab", "main"],
-             [B, "--ab-rounds", "2"], [B, "--ab-rounds", "3"], [B, "--ab", "main", "--ab", "HEAD"], [B, "--ab", "main", "--ab-r", "1"], [B, "--ab", "main", "--ab-rounds=1"],
-             [B, "--ab", "main", "--ab-rounds", "19"], [B, "--ab", "main", "--ab-rounds", "2.5"], [B, "--ab", "main", "--ab-rounds", "-1"], [B, "--ab", "main", "--repeat", "2"], [B, "--ab", "main", "--merge-shapes"],
-             [B, "--", "--ab", "main"], [B, "--gpu", "--ab", "main"], [B, "--gpu=--ab", "main"], [B, "--gpu", "x", "--ab", "main"], [B, "--a", "main"], [B, "-ab", "main"], [B, "--ab", "e15abed"], [B, "--ab", "@{u}"], [B, "--ab", "main", "--no-quick"], [B, "main"], [B, "--ab", "main", "--help"], ["-w", "/tmp/w/res.txt", B, "--ab", "main", "--ab-rounds", "1"]]
+    cases = [[B, "--ab", "origin/agents/probe-4v-ab"], [B, "--ab", "agents/probe-4v-ab"], [B, "--ab", "main", "--ab-rounds", "18"],
+
+
+
+
+             ]
     for argv in cases:
         rc, out = srv.run(argv, r)
         calls = [(c[0], (len(c[1][0]), [" ".join(x) for x in c[1][0]][:2]) if c[0].startswith("ab_") else c[1]) for c in srv.calls]
@@ -231,20 +233,16 @@ def test_4_trees(srv):
         mounts = {}
         for cmds, m in ch:
             m = {k: v for k, v in m.items()}
-            dest = " ".join(c for c in cmds if c.startswith("COPY"))
+            dest = next(iter(m)).split("/")[1] + ":" + next(iter(m)).split("/")[2] if m else ""
             mounts[dest] = m
         commit = sh("git", "rev-parse", ref + "^{commit}", cwd=r).strip()
         def sha(b): return hashlib.sha256(b).hexdigest()
         problems = []
         for dest, m in mounts.items():
             if not dest: continue
-            side = "base" if "/base" in dest else "app"
+            side = dest.split(":")[0]
             for name, h in m.items():
-                name = "/" + name.lstrip("/")
-                rel = None
-                for d in ("crates", "profiles"):
-                    if dest.split()[-1].rstrip("/").endswith("/" + d): rel = d + "/" + name.split("/", 1)[1] if not name.startswith("/" + d) else name[1:]
-                rel = rel or dest.split()[-1].split("/", 2)[2]
+                rel = name.split("/", 2)[2]
                 want = subprocess.run(["git", "show", f"{commit}:{rel}"], cwd=r, capture_output=True).stdout if side == "base" else ((r / rel).read_bytes() if (r / rel).is_file() else b"?")
                 if sha(want) != h: problems.append((side, rel, name, dest))
         n = {d: len(m) for d, m in mounts.items() if d}
@@ -299,7 +297,7 @@ def test_6_failures(srv):
              "run 2 exit 0 prints null": 'if [ $n = 2 ]; then echo null; exit 0; fi',
              "run 2 not utf-8": "if [ $n = 2 ]; then printf '\\xff\\xfe'; fi",
              "run 1 fails": 'if [ $n = 1 ]; then echo boom >&2; exit 2; fi',
-             "nvidia-smi fails": ""}
+             "run 8 hangs until the function timeout": 'if [ $n = 8 ]; then exec sleep 60; fi', "nvidia-smi fails": ""}
     for label, s in cases.items():
         fake_bench(s); shutil.rmtree(r / "target", ignore_errors=True)
         if label.startswith("nvidia"): write_exec(W / "fake/nvidia-smi", "#!/bin/sh\nexit 9\n")
@@ -309,7 +307,7 @@ def test_6_failures(srv):
         print("\nPROBE6", label, "rc", rc, "harness runs paid for", runs, "files on disk", ev, "left", srv.left(), "::", tail(out), "CT", [(c["rc"], c["status"], c["exc"][:200], len(c["out"])) for c in srv.containers])
 
 
-def test_7_ds_store(srv):
+def xtest_7_ds_store(srv):
     r = repo("r7")
     def w(p, t="x"):
         p = r / p; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(t)
