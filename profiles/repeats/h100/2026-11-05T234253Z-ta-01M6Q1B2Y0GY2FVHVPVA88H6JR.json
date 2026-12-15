@@ -11,6 +11,7 @@
   "measured": {
     "captured_at": "2026-11-05T23:42:53Z",
     "gpu_request": "H100!:2",
+    "mode": "full",
     "device_name": "NVIDIA H100 80GB HBM3",
     "device_count": 2,
     "compute_capability": "9.0",

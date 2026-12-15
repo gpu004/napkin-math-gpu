@@ -539,7 +539,7 @@ fn load_profiles(
                     measured_path.display()
                 )
             })?;
-            validate_measured(id, &measured)?;
+            validate_measured(id, &profile.modal_gpu, &measured)?;
             profile.measured = Some(measured);
         }
         profiles.push(profile);
@@ -619,7 +619,7 @@ fn attach_repeats(mut profiles: Vec<Profile>, repeats_dir: &Path) -> Result<Vec<
             let path = file
                 .map_err(|error| format!("cannot read entry in {}: {error}", dir.display()))?
                 .path();
-            let repeat = load_repeat(&path, id, canonical)?;
+            let repeat = load_repeat(&path, id, &profile.modal_gpu, canonical)?;
             profile.repeats.push(repeat);
         }
         // Repeats launched together can share a capture second; the task ID
@@ -633,9 +633,14 @@ fn attach_repeats(mut profiles: Vec<Profile>, repeats_dir: &Path) -> Result<Vec<
 }
 
 /// Parses one repeat and checks it against the canonical run it will be
-/// compared with: same Modal request, same device, passing checks, and one
-/// GPU UUID per device.
-fn load_repeat(path: &Path, id: &str, canonical: &Measured) -> Result<Repeat, String> {
+/// compared with. A repeat must pass every check a canonical run passes, and
+/// match its Modal request and device, with one GPU UUID per device.
+fn load_repeat(
+    path: &Path,
+    id: &str,
+    modal_gpu: &str,
+    canonical: &Measured,
+) -> Result<Repeat, String> {
     if path.extension().and_then(|extension| extension.to_str()) != Some("json") {
         return Err(format!("unexpected file in repeats: {}", path.display()));
     }
@@ -643,7 +648,8 @@ fn load_repeat(path: &Path, id: &str, canonical: &Measured) -> Result<Repeat, St
         .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
     let repeat: Repeat = serde_json::from_str(&json)
         .map_err(|error| format!("invalid repeat JSON in {}: {error}", path.display()))?;
-    validate_measured(id, &repeat.measured)?;
+    validate_measured(id, modal_gpu, &repeat.measured)
+        .map_err(|error| format!("{}: {error}", path.display()))?;
     require_same(
         path,
         "gpu_request",
@@ -742,12 +748,17 @@ fn validate_network(id: &str, network: &Network) -> Result<(), String> {
     Ok(())
 }
 
-fn validate_measured(id: &str, measured: &Measured) -> Result<(), String> {
+fn validate_measured(id: &str, modal_gpu: &str, measured: &Measured) -> Result<(), String> {
     if let Some((name, _)) = measured.checks.iter().find(|(_, passed)| !**passed) {
         return Err(format!(
             "measured profile {id:?} has failing check {name:?}"
         ));
     }
+    measured.check_canonical(modal_gpu).map_err(|error| {
+        format!(
+            "measured profile {id:?} cannot be committed: {error}; commit only full runs of `modal run modal/bench.py --gpu {id}`"
+        )
+    })?;
     if let Some(suite) = &measured.gemm_shapes {
         validate_gemm_shape_suite(id, measured, suite)?;
     }
@@ -1293,6 +1304,7 @@ fn measured_literal(measured: &Measured) -> String {
     let Measured {
         captured_at,
         gpu_request,
+        mode,
         device_name,
         device_count,
         compute_capability,
@@ -1330,6 +1342,7 @@ fn measured_literal(measured: &Measured) -> String {
     let fields = [
         ("captured_at", string_literal(captured_at)),
         ("gpu_request", string_literal(gpu_request)),
+        ("mode", format!("RunMode::{mode:?}")),
         ("device_name", string_literal(device_name)),
         ("device_count", format!("{device_count}_u32")),
         ("compute_capability", string_literal(compute_capability)),

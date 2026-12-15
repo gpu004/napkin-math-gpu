@@ -11,6 +11,7 @@
   "measured": {
     "captured_at": "2026-11-05T23:46:55Z",
     "gpu_request": "B200:2",
+    "mode": "full",
     "device_name": "NVIDIA B200",
     "device_count": 2,
     "compute_capability": "10.0",
