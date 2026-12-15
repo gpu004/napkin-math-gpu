@@ -168,7 +168,7 @@ def xtest_1_container(srv):
         sh("git", "checkout", "-q", ".", cwd=r); shutil.rmtree(r / "target", ignore_errors=True); sh("git", "clean", "-qfd", cwd=r)
 
 
-def test_2_same_as_main(srv):
+def xtest_2_same_as_main(srv):
     new, old = repo("rn"), repo("ro", MAIN)
     cases = [[], ["--quick"], ["--repeat", "2"], ["--merge-shapes"], ["--quick", "--merge-shapes"], ["--repeat", "-1"], ["--gpu", "x"],
              ["--repeat", "2", "--quick"], ["--repeat", "2", "--merge-shapes"], ["--gpu", "a100"], ["--gpu", "b300", "--quick"]]
@@ -201,7 +201,7 @@ def test_2_same_as_main(srv):
                 sh("git", "checkout", "-q", ".", cwd=new); sh("git", "clean", "-qfdx", cwd=new)
 
 
-def test_3_args(srv):
+def xtest_3_args(srv):
     r = repo("r3")
     sh("git", "tag", "-a", "-m", "t", "annot", "main~1", cwd=r); sh("git", "branch", "-D", "extra", cwd=r, check=False)
     B = "modal/bench.py"
@@ -224,7 +224,7 @@ def snap(r, env=None):
     return hashlib.sha1((gd / "index").read_bytes()).hexdigest(), sh("git", "ls-files", "-s", cwd=r), sh("git", "status", "--porcelain", cwd=r), sh("git", "diff", cwd=r), sh("git", "stash", "list", cwd=r), sh("git", "worktree", "list", cwd=r)
 
 
-def test_4_trees(srv):
+def xtest_4_trees(srv):
     def check(label, r, ref, argv=None, cwd=None, extra={}):
         before = snap(r)
         rc, out = srv.run(argv or ["modal/bench.py", "--ab", ref, "--ab-rounds", "1"], cwd or r, extra)
@@ -287,7 +287,7 @@ def test_4_trees(srv):
         shutil.rmtree(srv.tmp); srv.tmp.mkdir()
 
 
-def test_6_failures(srv):
+def xtest_6_failures(srv):
     r = repo("r6"); shutil.copy(r / "modal/bench.py", CT / "root/bench.py")
     srv.reply = "container"
     cases = {"run 3 exits 1 with JSON": 'if [ $n = 3 ]; then cat %s/profiles/h100.measured.json; echo FAILED CHECKS >&2; exit 1; fi' % SRC,
@@ -323,3 +323,29 @@ def xtest_7_ds_store(srv):
     print("\nPROBE7 tracked+modified", [k for cmds, m in srv.chain(srv.functions()["bench_h100"][3]) for k in m if "DS_S" in k], srv.calls[0][1][2])
     rc, out = srv.run(["modal/bench.py", "--ab", "HEAD"], r)
     print("PROBE7 ab tracked", rc, [k for cmds, m in srv.chain(srv.functions()["ab_h100"][3]) for k in m if "DS_S" in k])
+
+
+def xc(out):
+    return [l.strip(" │")[:300] for l in out.splitlines() if re.search(r"(Error|Exception)\b.*:", l) and "DeprecationError" not in l]
+
+
+def test_8_followup(srv):
+    r = repo("r8")
+    for i in range(2):
+        time.sleep(2)
+        rc, out = srv.run([str(r / "modal/bench.py"), "--ab", "main", "--ab-rounds", "1"], "/")
+        print("\nPROBE8 cwd=/", rc, xc(out))
+    # two --ab runs whose results arrive in the same second
+    (W / "stamp.py").write_text("")
+    async def at_boundary(args):
+        now = time.time(); await asyncio.sleep(max(0, srv.t0 - now)); return srv.canned("ab_h100", args)
+    srv.reply = lambda n, a: at_boundary(a)
+    srv.reset(); srv.t0 = int(time.time()) + 12.1
+    ps = [srv.popen(["modal/bench.py", "--ab", "main"], r), srv.popen(["modal/bench.py", "--ab", "HEAD"], r)]
+    for p in ps:
+        out, _ = p.communicate(timeout=100); print("\nPROBE8 same second rc", p.returncode, xc(out), re.findall("Wrote.*", out))
+    shutil.copy(r / "modal/bench.py", CT / "root/bench.py"); srv.reply = "container"
+    for label, s in {"debug line": 'if [ $n = 2 ]; then echo "debug: hi"; fi', "hang": 'if [ $n = 8 ]; then exec sleep 60; fi'}.items():
+        fake_bench(s); shutil.rmtree(r / "target", ignore_errors=True)
+        rc, out = srv.run(["modal/bench.py", "--ab", "main"], r)
+        print("\nPROBE8", label, rc, xc(out), sorted(p.name for p in (r / "target").rglob("*")) if (r / "target").exists() else None)
