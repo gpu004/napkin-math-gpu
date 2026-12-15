@@ -28,8 +28,10 @@ image = (
     modal.Image.from_registry("nvidia/cuda:12.9.1-devel-ubuntu24.04", add_python="3.12")
     .apt_install("curl", "build-essential")
     .run_commands(
-        "curl https://sh.rustup.rs -sSf | sh -s -- -y --default-toolchain stable --profile minimal"
+        "curl https://sh.rustup.rs -sSf | sh -s -- -y --default-toolchain none --profile minimal"
     )
+    .add_local_file(ROOT / "rust-toolchain.toml", "/app/rust-toolchain.toml", copy=True)
+    .run_commands("cd /app && /root/.cargo/bin/rustup toolchain install")
     .add_local_file(ROOT / "Cargo.toml", "/app/Cargo.toml", copy=True)
     .add_local_file(ROOT / "Cargo.lock", "/app/Cargo.lock", copy=True)
     .add_local_dir(ROOT / "crates", "/app/crates", copy=True)

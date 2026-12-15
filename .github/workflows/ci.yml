@@ -1,19 +1,19 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, "agents/**"]
   pull_request:
-  schedule:
-    - cron: "0 9 * * 1"
 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        run: |
+          rustup toolchain install
+          rustup show active-toolchain
+          rustc --version --verbose
       - uses: Swatinem/rust-cache@v2
       - uses: astral-sh/setup-uv@v6
       - run: uv run --only-dev --locked prek run --all-files --show-diff-on-failure

@@ -1,0 +1,8 @@
+# Clippy's pedantic group gains lints in new Rust releases, and this workspace
+# denies them, so a new compiler can fail code that nobody changed. Upgrading
+# is therefore a reviewed edit to `channel`. CI and modal/bench.py read it from
+# here; .github/workflows/rust-stable.yml tries newer releases ahead of time.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

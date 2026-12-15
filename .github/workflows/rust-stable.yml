@@ -1,0 +1,36 @@
+# Early warning: does the code still pass on the newest stable Rust? A failure
+# here means the next bump of rust-toolchain.toml needs code changes first.
+name: Latest stable Rust
+on:
+  schedule:
+    # Rust releases land on Thursdays, so look on Friday.
+    - cron: "0 9 * * 5"
+  workflow_dispatch:
+  # Schedules and manual runs only work once this file is on main. This lets an
+  # edit to the workflow be tried on a branch first.
+  push:
+    branches: ["agents/**"]
+    paths: [.github/workflows/rust-stable.yml]
+
+# This variable outranks rust-toolchain.toml. Changing the default toolchain
+# would not: rustup would still pick the pinned version inside this checkout.
+env:
+  RUSTUP_TOOLCHAIN: stable
+
+jobs:
+  # Scheduled runs attach their result to main's newest commit. Keep this name
+  # different from ci.yml's `check`, which merges wait for.
+  latest-stable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the latest stable toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup show active-toolchain
+          rustc --version --verbose
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # New lints should not hide whether the tests pass.
+      - if: ${{ !cancelled() }}
+        run: cargo test --workspace --locked
