@@ -10,11 +10,11 @@ fn readme_napkin_blocks_match_renderers() {
     let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))
         .expect("README.md must exist at the repo root");
     let h100 = profile::find("h100").unwrap();
-    let all = profile::builtin();
+    let all = profile::builtin().unwrap();
     let expected_blocks: Vec<(&str, String)> = vec![
         (
             "<!-- napkin summary --gpu h100 -->",
-            napkin::table::summary(h100, profile::collectives())
+            napkin::table::summary(h100, profile::collectives().unwrap())
                 .expect("h100 must have a measured profile"),
         ),
         ("<!-- napkin variation -->", napkin::table::variation(all)),
@@ -70,14 +70,10 @@ fn readme_price_comparison_follows_from_records() -> Result<(), Box<dyn std::err
     let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))?;
     let record = |id: &str| price::find(id).ok_or(format!("missing price record {id}"));
     let bf16_tflops = |gpu: &str| -> Result<f64, String> {
-        profile::find(gpu)
-            .and_then(|profile| {
-                profile
-                    .rates(false)
-                    .compute_tflops
-                    .get(&Dtype::Bf16)
-                    .copied()
-            })
+        profile::find(gpu)?
+            .rates(false)
+            .compute_tflops
+            .get(&Dtype::Bf16)
             .map(|rate| rate.tflops)
             .ok_or(format!("{gpu} has no bf16 rate"))
     };
@@ -139,9 +135,7 @@ fn readme_price_comparison_follows_from_records() -> Result<(), Box<dyn std::err
 #[test]
 fn readme_copy_sizes_match_h100_profile() -> Result<(), Box<dyn std::error::Error>> {
     let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))?;
-    let rates = profile::find("h100")
-        .ok_or("missing h100 profile")?
-        .rates(false);
+    let rates = profile::find("h100")?.rates(false);
     let latency_us = rates.h2d_latency_us.ok_or("h100 has no h2d latency")?;
     let gbps = rates.h2d.ok_or("h100 has no h2d rate")?.gbps;
     // μs × GB/s = 10⁻⁶ s × 10⁹ B/s = 10³ B, so the product is in KB.
@@ -173,9 +167,7 @@ fn readme_summary_comes_before_the_detailed_tables() {
 #[test]
 fn readme_unit_cost_ratio_matches_profiles() -> Result<(), Box<dyn std::error::Error>> {
     let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))?;
-    let rates = profile::find("h100")
-        .ok_or("missing h100 profile")?
-        .rates(false);
+    let rates = profile::find("h100")?.rates(false);
     let host = rates
         .h2d
         .zip(rates.d2h)
@@ -208,7 +200,7 @@ fn readme_between_machines_claims_match_repeats() -> Result<(), Box<dyn std::err
     };
     let mut latencies_over = 0;
     let mut latencies = 0;
-    for profile in profile::builtin() {
+    for profile in profile::builtin()? {
         for metric in [
             variation::HBM_COPY,
             variation::HBM_LATENCY,
@@ -365,8 +357,10 @@ fn eight_h100s(op: Collective, bytes: f64) -> Result<f64, String> {
 fn cross_machine_example_follows_from_curves_and_network() -> Result<(), Box<dyn std::error::Error>>
 {
     let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))?;
-    let network = profile::find("h100")
-        .and_then(|h100| h100.ceiling.network.as_ref())
+    let network = profile::find("h100")?
+        .ceiling
+        .network
+        .as_ref()
         .ok_or("h100 has no datasheet network")?;
     assert_eq!(network.nic_gbit_per_gpu, 400.0);
     assert_eq!(network.gbps(), 50.0);
@@ -481,7 +475,7 @@ fn readme_weight_loading_follows_from_cited_rates() -> Result<(), Box<dyn std::e
     const PCIE: f64 = 56e9;
     const ONE_CONNECTION: f64 = 100.0 * MIB;
     let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))?;
-    let h100 = profile::find("h100").ok_or("missing h100 profile")?;
+    let h100 = profile::find("h100")?;
     let h2d = h100
         .rates(false)
         .h2d
@@ -559,7 +553,7 @@ fn same(value: f64, expected: f64) -> bool {
 #[test]
 fn problem_teaching_constants_match_profiles() -> Result<(), Box<dyn std::error::Error>> {
     let problems = problems()?;
-    let h100 = profile::find("h100").ok_or("missing h100 profile")?;
+    let h100 = profile::find("h100")?;
     let h2d = h100
         .rates(false)
         .h2d

@@ -238,7 +238,7 @@ mod tests {
         let ids: BTreeSet<&str> = builtin().iter().map(|record| record.id).collect();
         assert_eq!(ids.len(), builtin().len());
         for record in builtin() {
-            assert!(profile::find(record.gpu).is_some(), "{}", record.gpu);
+            assert!(profile::find(record.gpu).is_ok(), "{}", record.gpu);
         }
     }
 

@@ -120,7 +120,7 @@ mod tests {
 
     #[test]
     fn file_merge_replaces_only_the_gemm_shape_suite() -> Result<(), Box<dyn std::error::Error>> {
-        let Some(mut original) = profile::find("h100").and_then(|gpu| gpu.measured.clone()) else {
+        let Some(mut original) = profile::find("h100")?.measured.clone() else {
             return Err("H100 measured profile is missing".into());
         };
         original.gemm_shapes = None;
@@ -269,7 +269,7 @@ mod tests {
     #[test]
     fn json_merge_rejects_a_profile_that_already_has_a_suite()
     -> Result<(), Box<dyn std::error::Error>> {
-        let Some(mut original) = profile::find("h100").and_then(|gpu| gpu.measured.clone()) else {
+        let Some(mut original) = profile::find("h100")?.measured.clone() else {
             return Err("H100 measured profile is missing".into());
         };
         original.gemm_shapes = fixture_run(&original).gemm_shapes;

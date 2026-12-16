@@ -228,12 +228,8 @@ fn parse_case(embedded: &EmbeddedCase) -> Result<Case, String> {
         ));
     }
     let (workload, mode) = build_workload(&input.workload);
-    let profile = profile::find(&input.gpu).ok_or_else(|| {
-        format!(
-            "validation case {} has unknown GPU {:?}",
-            embedded.id, input.gpu
-        )
-    })?;
+    let profile = profile::find(&input.gpu)
+        .map_err(|error| format!("validation case {}: {error}", embedded.id))?;
     let estimate = estimate::estimate(profile, &workload, mode, false)
         .map_err(|error| format!("cannot estimate validation case {}: {error}", embedded.id))?;
     let run: RunInfo = serde_json::from_str(embedded.run_json)
