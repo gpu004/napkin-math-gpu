@@ -389,6 +389,15 @@ mod tests {
     }
 
     #[test]
+    fn fmt_sig_preserves_trailing_zeros_on_large_integers() {
+        assert_eq!(fmt_sig(1e15, 3), "1000000000000000");
+        assert_eq!(fmt_sig(4.6e15, 1), "5000000000000000");
+        assert_eq!(fmt_sig(1.23e16, 3), "12300000000000000");
+        assert_eq!(fmt_sig(-1e15, 2), "-1000000000000000");
+        assert_eq!(fmt_sig(1e18, 2), "1000000000000000000");
+    }
+
+    #[test]
     fn formats_si_quantities_that_parse_back() {
         for (value, expected) in [
             (2.29e15, "2.29P"),
