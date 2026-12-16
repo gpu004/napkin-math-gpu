@@ -1,0 +1,93 @@
+name: probe-5-proof
+on: {push: {branches: ["agents/probe-5-proof"]}}
+env: {BRANCH: agents/no-codegen}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: trees
+        run: |
+          rustup toolchain install
+          cp -r probe /tmp/probe
+          git worktree add -q /tmp/old origin/main; git worktree add -q /tmp/new origin/$BRANCH
+          git -C /tmp/old log -1 --oneline; git -C /tmp/new log -1 --format='%H %s'
+          cd /tmp/old && cargo fetch -q --locked
+      - name: clean release build time and binary size
+        run: |
+          for i in 1 2 3; do for t in old new; do cd /tmp/$t; cargo clean -q; s=$(date +%s.%N); cargo build -q --release --locked --offline -p napkin; e=$(date +%s.%N); echo "$t clean release build $i: $(echo "$e - $s" | bc) s"; done; done
+          for t in old new; do for i in 1 2; do cd /tmp/$t; touch crates/napkin/build.rs; s=$(date +%s.%N); cargo build -q --release --locked --offline -p napkin; e=$(date +%s.%N); echo "$t rebuild of napkin alone $i: $(echo "$e - $s" | bc) s"; done; done
+          for t in old new; do stat -c '%n %s bytes' /tmp/$t/target/release/napkin; strip -o /tmp/$t.strip /tmp/$t/target/release/napkin; stat -c '%n %s bytes' /tmp/$t.strip; done
+          find /tmp/new/target/release -name 'profiles.json' -o -name collectives.json -o -name prices.json -o -name validation.json | grep napkin | xargs wc -c
+      - name: commands
+        if: ${{ !cancelled() }}
+        run: python3 /tmp/probe/commands.py /tmp/old/target/release/napkin /tmp/new/target/release/napkin /tmp/old
+      - name: merge-shapes
+        if: ${{ !cancelled() }}
+        run: |
+          cat > /tmp/split.py <<'P'
+          t = open("/tmp/old/profiles/h100.measured.json").read(); open("/tmp/bare.json", "w").write(t[:t.rindex(',\n  "gemm_shapes":')] + "\n}\n")
+          P
+          python3 /tmp/split.py
+          for t in old new; do cp /tmp/bare.json /tmp/$t.json; /tmp/$t/target/release/napkin merge-shapes --from /tmp/old/profiles/h100.measured.json /tmp/$t.json; echo "$t: lines that differ from the run it merged: $(diff /tmp/$t.json /tmp/old/profiles/h100.measured.json | grep -c '^<')"; done
+          diff /tmp/old.json /tmp/old/profiles/h100.measured.json | head -6 || true
+      - name: startup
+        if: ${{ !cancelled() }}
+        run: python3 /tmp/probe/timing.py /tmp/old/target/release/napkin /tmp/new/target/release/napkin
+      - name: loaded values
+        if: ${{ !cancelled() }}
+        run: |
+          git -C /tmp/new checkout -q origin/main -- profiles/b300.json
+          mkdir -p /tmp/old/crates/napkin/examples /tmp/new/crates/napkin/examples
+          cp /tmp/probe/dump_old.rs /tmp/old/crates/napkin/examples/dump.rs; cp /tmp/probe/dump_new.rs /tmp/new/crates/napkin/examples/dump.rs
+          for t in old new; do (cd /tmp/$t && cargo run -q --offline -p napkin --example dump > /tmp/$t.dump); done
+          wc -c /tmp/old.dump /tmp/new.dump
+          echo "== main against branch"; python3 /tmp/probe/values.py /tmp/old.dump /tmp/new.dump /tmp/old
+          echo "== main with only float_roundtrip added, against branch"
+          cd /tmp/old; sed -i 's/^serde_json = "1"/serde_json = { version = "1", features = ["float_roundtrip"] }/' crates/napkin-profile/Cargo.toml; git diff --stat
+          cargo run -q --offline -p napkin --example dump > /tmp/oldexact.dump; git checkout -q crates
+          python3 /tmp/probe/values.py /tmp/oldexact.dump /tmp/new.dump
+          echo "== branch without float_roundtrip"
+          cd /tmp/new; sed -i 's/^serde_json = .*/serde_json = "1"/' crates/napkin-profile/Cargo.toml
+          cargo build -q --offline -p napkin 2>&1 | grep 'napkin build.rs' || echo "NOT DETECTED"; git checkout -q crates
+          git -C /tmp/new reset -q --hard; rm -rf /tmp/old/crates/napkin/examples /tmp/new/crates/napkin/examples
+      - name: rejections
+        if: ${{ !cancelled() }}
+        run: python3 /tmp/probe/reject.py /tmp/old /tmp/new
+      - name: new optional fields
+        if: ${{ !cancelled() }}
+        run: |
+          for t in new old; do
+            cd /tmp/$t; mkdir -p crates/napkin/examples
+            sed -i 's/^    pub gemm_shapes: Option<GemmShapeSuite>,/&\n    #[serde(default)]\n    pub probe: Option<f64>,/' crates/napkin-profile/src/lib.rs
+            sed -i 's/^  "captured_at"/  "probe": 117.46042190857735,\n&/' profiles/h100.measured.json
+            f=crates/napkin-profile/src/price.rs; [ -f $f ] || f=crates/napkin/src/price.rs
+            sed -i 's/^    pub source: String,/&\n    #[serde(default)]\n    pub probe: Option<String>,/' $f
+            [ $t = old ] || sed -i 's/^    "id": "modal-h100"/    "probe": "reached",\n&/' prices/modal.json
+            git diff --stat; cp /tmp/probe/field.rs crates/napkin/examples/
+            echo "== $t"; cargo run -q --offline -p napkin --example field 2>&1 | head -12
+            git checkout -q .; rm -rf crates/napkin/examples
+          done
+      - name: generated blocks and napkin-bench
+        if: ${{ !cancelled() }}
+        run: |
+          cd /tmp/new; git diff --exit-code --stat origin/main -- README.md PROBLEMS.md VALIDATION.md && echo "README, PROBLEMS and VALIDATION are byte-identical to main"
+          ./target/release/napkin readme --check README.md PROBLEMS.md; ./target/release/napkin validate --check VALIDATION.md
+          cargo build -q --release --locked -p napkin-bench && echo "napkin-bench builds"; git status --short
+          cargo tree --locked -p napkin -e normal,build --prefix none | sort -u | wc -l
+  commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@v6
+      - run: |
+          rc=0
+          for c in $(git rev-list --reverse origin/main..origin/$BRANCH); do
+            git checkout -qf $c; git log -1 --format='== %h %s'
+            uv run -q --only-dev --locked prek run --all-files > /tmp/out 2>&1 && echo "all hooks pass" || { rc=1; cat /tmp/out; }
+            git show --format= --shortstat $c
+          done; exit $rc
