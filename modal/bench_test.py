@@ -19,6 +19,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import NamedTuple
 from unittest import mock
 
 BENCH = Path(__file__).resolve().parent / "bench.py"
@@ -268,6 +269,14 @@ def issue_32_runs() -> tuple[list[dict], list[dict]]:
     )
 
 
+class RawRun(NamedTuple):
+    """What the container returns for a run, when a test needs other values than the usual."""
+
+    exit_code: int | None
+    stdout: str
+    stderr: str = ""
+
+
 class ComparisonTest(LauncherTest):
     """The first commit is an old harness: no pinned Rust, no --harness-commit."""
 
@@ -294,11 +303,18 @@ class ComparisonTest(LauncherTest):
             self.printed_before_gpu = self.output.getvalue()
             runs = outputs or [h100_run(1.0)] * len(commands)
             return {
-                "host": {"cloud_provider": "C", "region": "R", "gpu_uuids": ["GPU-1", "GPU-2"]},
+                "host": {
+                    "cloud_provider": "C",
+                    "region": "R",
+                    "task_id": "ta-1",
+                    "gpu_uuids": ["GPU-1", "GPU-2"],
+                },
                 "runs": [
                     {"exit_code": 0, "stdout": json.dumps(run), "stderr": ""}
                     if isinstance(run, dict)
                     else {"exit_code": 1, "stdout": "", "stderr": run}
+                    if isinstance(run, str)
+                    else run._asdict()
                     for run in runs
                 ],
             }
@@ -450,6 +466,48 @@ class ComparisonTest(LauncherTest):
         with mock.patch.object(bench, "_host", return_value={}):
             result = bench._run_in_turn(commands)
         self.assertEqual([run["exit_code"] for run in result["runs"]], [0, 1])
+
+    def test_a_hung_run_keeps_the_runs_before_it(self) -> None:
+        bench = self.load("--ab", "HEAD")
+        bench.RUN_TIMEOUT = 1
+        hang = ["sh", "-c", "echo stuck >&2; exec sleep 60"]
+        with mock.patch.object(bench, "_host", return_value={}):
+            result = bench._run_in_turn([["echo", "{}"], hang, ["true"]])
+        self.assertEqual(
+            result["runs"],
+            [
+                {"exit_code": 0, "stdout": "{}\n", "stderr": ""},
+                {"exit_code": None, "stdout": "", "stderr": "stuck\n"},
+            ],
+        )
+
+    def test_output_that_is_not_text_keeps_the_runs_before_it(self) -> None:
+        bench = self.load("--ab", "HEAD")
+        with mock.patch.object(bench, "_host", return_value={}):
+            result = bench._run_in_turn([["echo", "{}"], ["printf", "\\377"]])
+        self.assertEqual([run["stdout"] for run in result["runs"]], ["{}\n", "\ufffd"])
+
+    def test_runs_without_a_usable_output_do_not_stop_the_others_from_being_saved(self) -> None:
+        good = h100_run(1.0)
+        hung = RawRun(None, "", "stuck")
+        outputs = [good, RawRun(0, "debug\n{}"), RawRun(0, "null"), good, hung]
+        with self.assertRaises(RuntimeError) as failure:
+            self.compare("--ab", "HEAD", ab="HEAD", outputs=outputs)
+        for problem in (
+            "run 2 (head) printed invalid JSON",
+            "run 3 (head) printed no JSON object",
+            "run 5 (base) did not finish in 20 minutes",
+        ):
+            self.assertIn(problem, str(failure.exception))
+        (evidence,) = (self.root / "target" / "evidence").iterdir()
+        self.assertEqual((evidence / "02-head.json").read_text(), "debug\n{}")
+        self.assertEqual(json.loads((evidence / "04-base.json").read_text()), good)
+        self.assertEqual((evidence / "05-base.stderr.txt").read_text(), "stuck")
+        self.assertIn("INCOMPLETE: 2 of 8", (evidence / "report.md").read_text())
+
+    def test_comparisons_that_end_together_do_not_share_a_directory(self) -> None:
+        _, _, evidence = self.compare("--ab", "HEAD", ab="HEAD")
+        self.assertTrue(evidence.name.endswith("Z-ta-1"), evidence.name)
 
 
 class ReportTest(LauncherTest):

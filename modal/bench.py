@@ -236,8 +236,8 @@ COMPARISON = _read_comparison(sys.argv[1:]) if modal.is_local() else None
 app = modal.App("gpu-napkin-math", image=_build_image(COMPARISON))
 
 
-def _execute(cmd: list[str]) -> subprocess.CompletedProcess[str]:
-    out = subprocess.run(cmd, capture_output=True, text=True)
+def _execute(cmd: list[str], timeout: int | None = None) -> subprocess.CompletedProcess[str]:
+    out = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout)
     sys.stderr.write(out.stderr)
     return out
 
@@ -289,12 +289,18 @@ def _run_in_turn(commands: list[list[str]]) -> dict:
     """Run each command in this one container, up to the first that fails.
 
     A failed run spoils the order that cancels drift, so the rest would only
-    cost GPU time.
+    cost GPU time. A run that hangs is stopped here, because Modal's own timeout
+    would end the container and lose the runs before it.
     """
     host = _host()
     runs = []
     for cmd in commands:
-        out = _execute(cmd)
+        try:
+            out = _execute(cmd, RUN_TIMEOUT)
+        except subprocess.TimeoutExpired as hung:
+            stderr = (hung.stderr or b"").decode(errors="replace")
+            runs.append({"exit_code": None, "stdout": "", "stderr": stderr})
+            break
         runs.append({"exit_code": out.returncode, "stdout": out.stdout, "stderr": out.stderr})
         if out.returncode != 0:
             break
@@ -445,7 +451,8 @@ What this can and cannot show:
 - It has {len(base_runs)} base and {len(head_runs)} head runs. Even if the change did nothing, about
   {luck:.1%} of metrics would have disjoint ranges by chance: expect about {luck * len(varying):.1f} of
   these {len(varying)}. `crates/napkin-bench/tests/timed_loops.rs` lists the metrics that each
-  timed loop feeds; doubt a metric that the change should not touch.
+  timed loop feeds; doubt a metric that the change should not touch. Metrics
+  that share a cause, such as a clock change, move by chance together.
 - Overlapping ranges do not show that nothing changed, only that a change is
   smaller than the noise of these runs.""")
     return lines
@@ -480,6 +487,21 @@ def _report(comparison: Comparison, title: str, host: dict, runs: list[tuple[str
     return "\n".join(lines) + "\n"
 
 
+def _read_run(run: dict) -> tuple[dict | None, str]:
+    """What the run measured and "", or None and why it cannot be compared."""
+    if run["exit_code"] is None:
+        return None, f"did not finish in {RUN_TIMEOUT // 60} minutes"
+    if run["exit_code"] != 0:
+        return None, f"exited {run['exit_code']}"
+    try:
+        measured = json.loads(run["stdout"])
+    except json.JSONDecodeError as error:
+        return None, f"printed invalid JSON: {error}"
+    if not isinstance(measured, dict):
+        return None, "printed no JSON object"
+    return measured, ""
+
+
 def _compare(gpu: str, quick: bool, comparison: Comparison) -> None:
     harnesses = {"base": comparison.base, "head": comparison.head}
     order = comparison.order()
@@ -499,24 +521,26 @@ def _compare(gpu: str, quick: bool, comparison: Comparison) -> None:
 {GPUS[gpu]}: {", ".join(order)}. Modal stops it after {minutes} minutes at the latest.""")
     result = AB_FUNCS[gpu].remote(commands)
     stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H%M%SZ")
-    out_dir = ROOT / "target" / "evidence" / f"ab-{gpu}-{stamp}"
+    task_id = result["host"]["task_id"]
+    out_dir = ROOT / "target" / "evidence" / f"ab-{gpu}-{stamp}-{task_id}"
     out_dir.mkdir(parents=True)
     passed = []
-    failure = ""
+    failures = []
     for number, (side, run) in enumerate(zip(order, result["runs"]), 1):
         (out_dir / f"{number:02}-{side}.json").write_text(run["stdout"])
-        if run["exit_code"] == 0:
-            passed.append((side, json.loads(run["stdout"])))
-        else:
+        measured, problem = _read_run(run)
+        if measured is None:
             (out_dir / f"{number:02}-{side}.stderr.txt").write_text(run["stderr"])
-            failure = f"run {number} ({side}) exited {run['exit_code']}; see {out_dir}"
+            failures.append(f"run {number} ({side}) {problem}")
+        else:
+            passed.append((side, measured))
     title = f"napkin-bench on {gpu}: head against {comparison.ref}"
     report = _report(comparison, title, result["host"], passed)
     (out_dir / "report.md").write_text(report)
     print(report)
     print(f"Wrote {out_dir}")
-    if failure:
-        raise RuntimeError(failure)
+    if failures:
+        raise RuntimeError(f"{'; '.join(failures)}; see {out_dir}")
 
 
 @app.local_entrypoint()
