@@ -1416,4 +1416,84 @@ mod tests {
             "60 GB/s"
         );
     }
+
+    #[test]
+    fn transfer_dagger_markers_and_footnote_match_displayed_basis() {
+        let mut profile = h100_with(&[], None);
+        let measured = profile.measured.as_mut().unwrap();
+        measured.samples_ms.clear();
+        measured
+            .samples_ms
+            .insert("h2d_latency_us".to_owned(), vec![1.0, 1.25]);
+        measured
+            .samples_ms
+            .insert("h2d_gbps".to_owned(), vec![1.0, 1.25]);
+        measured
+            .samples_ms
+            .insert("g2g_forward_gbps".to_owned(), vec![1.0, 1.25]);
+
+        // With NVBandwidth active, transfer throughput comes from NVBandwidth CE
+        // (not napkin-bench), while transfer latency still comes from napkin-bench.
+        let with_nvbw = numbers(&profile, false).unwrap();
+        let h2d_row = with_nvbw
+            .lines()
+            .find(|line| line.starts_with("| Host → device, pinned |"))
+            .unwrap();
+        let h2d_cells: Vec<&str> = h2d_row.split('|').map(str::trim).collect();
+        assert!(
+            h2d_cells[2].ends_with("†"),
+            "napkin-bench H2D latency cell must carry † when spread > 5%: {h2d_row}"
+        );
+        assert!(
+            !h2d_cells[3].ends_with("†"),
+            "NVBandwidth H2D throughput cell must not carry †: {h2d_row}"
+        );
+        let footnote = with_nvbw
+            .lines()
+            .find(|line| line.starts_with("† Rounds disagree"))
+            .unwrap();
+        assert!(
+            footnote.contains("host → device latency 25%"),
+            "footnote must list napkin-bench latency spread: {footnote}"
+        );
+        assert!(
+            !footnote.contains("host → device 25%"),
+            "footnote must not cite napkin-bench H2D bandwidth when NVBandwidth is displayed: {footnote}"
+        );
+        assert!(
+            !footnote.contains("GPU 0 → 1"),
+            "footnote must not cite napkin-bench G2G bandwidth when NVBandwidth is displayed: {footnote}"
+        );
+
+        // Without NVBandwidth, transfer throughput comes from napkin-bench and
+        // both the cells and the footnote must carry †.
+        profile.nvbandwidth = None;
+        let without_nvbw = numbers(&profile, false).unwrap();
+        let h2d_row = without_nvbw
+            .lines()
+            .find(|line| line.starts_with("| Host → device, pinned |"))
+            .unwrap();
+        let h2d_cells: Vec<&str> = h2d_row.split('|').map(str::trim).collect();
+        assert!(
+            h2d_cells[2].ends_with("†") && h2d_cells[3].ends_with("†"),
+            "napkin-bench H2D latency and throughput cells must both carry †: {h2d_row}"
+        );
+        let g2g_row = without_nvbw
+            .lines()
+            .find(|line| line.starts_with("| GPU ↔ GPU, NVLink one-way"))
+            .unwrap();
+        let g2g_cells: Vec<&str> = g2g_row.split('|').map(str::trim).collect();
+        assert!(
+            g2g_cells[3].ends_with("†"),
+            "napkin-bench G2G throughput cell must carry †: {g2g_row}"
+        );
+        let footnote = without_nvbw
+            .lines()
+            .find(|line| line.starts_with("† Rounds disagree"))
+            .unwrap();
+        assert!(
+            footnote.contains("host → device 25%") && footnote.contains("GPU 0 → 1 25%"),
+            "footnote must list napkin-bench transfer bandwidth spreads when displayed: {footnote}"
+        );
+    }
 }
