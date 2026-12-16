@@ -1,4 +1,4 @@
-//! Loads the files committed under `profiles/` and rejects any that must not
+//! Loads the files committed under `profiles/` and `prices/` and rejects any that must not
 //! be there. The `napkin` build reads every file through this module, so one
 //! that fails here cannot be built into the estimator.
 
@@ -6,8 +6,10 @@ use std::collections::BTreeSet;
 
 use crate::{GemmShapeSuite, Measured, Repeat, tflops};
 
+mod prices;
 mod profiles;
 
+pub use prices::load_prices;
 pub use profiles::load_profiles;
 
 /// The GPUs that `profiles/` must describe, in the order `napkin gpus` lists

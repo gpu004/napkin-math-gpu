@@ -7,7 +7,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use napkin_profile::committed::load_profiles;
+use napkin_profile::committed::{load_prices, load_profiles};
 
 type TestResult = Result<(), Box<dyn Error>>;
 type Break = fn(&Path) -> Result<(), Box<dyn Error>>;
@@ -201,6 +201,52 @@ fn broken_runs_and_evidence_are_rejected() -> TestResult {
                         "\"unvalidated\"",
                     )
                 },
+            ),
+        ],
+    )
+}
+
+#[test]
+fn broken_prices_are_rejected() -> TestResult {
+    assert_each_break_is_rejected(
+        "prices",
+        load_prices,
+        &[
+            ("invalid price JSON in ", |prices| {
+                replace(&prices.join("modal.json"), "\"note\"", "\"remark\"")
+            }),
+            (
+                "unknown variant `2-year`, expected one of `on-demand`, `spot`, `1-year`, `3-year`",
+                |prices| replace(&prices.join("aws.json"), "\"1-year\"", "\"2-year\""),
+            ),
+            (
+                "price record \"modal-a100\" has invalid calendar date \"2026-02-30\"",
+                |prices| replace(&prices.join("modal.json"), "2026-11-05", "2026-02-30"),
+            ),
+            (
+                "price record \"modal-a100\" has unknown gpu \"t4\"",
+                |prices| {
+                    replace(
+                        &prices.join("modal.json"),
+                        "\"gpu\": \"a100\"",
+                        "\"gpu\": \"t4\"",
+                    )
+                },
+            ),
+            (
+                "price record \"modal-a100\" source must start with https://",
+                |prices| replace(&prices.join("modal.json"), "\"https://", "\"http://"),
+            ),
+            ("duplicate price record id \"modal-a100\"", |prices| {
+                replace(
+                    &prices.join("modal.json"),
+                    "\"modal-h100\"",
+                    "\"modal-a100\"",
+                )
+            }),
+            (
+                "price record \"aws-h100-1y\" repeats another AWS h100 record with the same terms",
+                |prices| replace(&prices.join("aws.json"), "\"1-year\"", "\"on-demand\""),
             ),
         ],
     )
