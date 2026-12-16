@@ -84,7 +84,7 @@ The RDMA row is not measured: no NCCL Tests curve here spans two machines. It is
 
 Dense GEMM rows are the cuBLAS `GemmEx` 8192³ rate, a large-GEMM library ceiling, not the rate of every GEMM; measured shapes follow below.
 
-† Rounds disagree by more than 5%: host RAM copy 13%, host → device 24%, device → host 6.4%, fp16 GEMM 10%, bf16 GEMM 14%, tf32 GEMM 13%, square fp16 GEMM 11%, square bf16 GEMM 11%, prefill fp16 GEMM 16%, prefill bf16 GEMM 13%. Spread is the slowest measured round over the fastest, minus one: the observed range, not a confidence interval. The cell shows the median round.
+† Rounds disagree by more than 5%: host RAM copy 13%, fp16 GEMM 10%, bf16 GEMM 14%, tf32 GEMM 13%, square fp16 GEMM 11%, square bf16 GEMM 11%, prefill fp16 GEMM 16%, prefill bf16 GEMM 13%. Spread is the slowest measured round over the fastest, minus one: the observed range, not a confidence interval. The cell shows the median round.
 
 | cuBLASLt GEMM shape | Dimensions (M×N×K) | dtype | Throughput | of 8192³ peak | 1 TFLOP |
 | --- | ---: | --- | ---: | ---: | ---: |

@@ -282,7 +282,7 @@ pub fn numbers(profile: &Profile, exact: bool) -> Option<String> {
         out,
         "\nDense GEMM rows are the cuBLAS `GemmEx` 8192³ rate, a large-GEMM library ceiling, not the rate of every GEMM{measured_shapes}."
     );
-    spread_footnote(&mut out, m);
+    spread_footnote(&mut out, m, &rates);
     emit_gemm_shape_rows(&mut out, m, sig, exact);
     if let Some(state) = &m.gpu_state {
         gpu_state_table(&mut out, state);
@@ -340,9 +340,14 @@ fn operation_rows(m: &Measured, rates: &Rates, exact: bool) -> Vec<[String; 6]> 
     rows.insert(
         3,
         transfer_row(
-            "Host → device, pinned",
-            m.h2d_latency_us,
-            rates.h2d,
+            m,
+            TransferDisplay {
+                name: "Host → device, pinned",
+                latency_us: m.h2d_latency_us,
+                latency_key: "h2d_latency_us",
+                rate: rates.h2d,
+                rate_keys: &["h2d_gbps"],
+            },
             sig,
             exact,
         ),
@@ -350,17 +355,27 @@ fn operation_rows(m: &Measured, rates: &Rates, exact: bool) -> Vec<[String; 6]> 
     rows.insert(
         4,
         transfer_row(
-            "Device → host, pinned",
-            m.d2h_latency_us,
-            rates.d2h,
+            m,
+            TransferDisplay {
+                name: "Device → host, pinned",
+                latency_us: m.d2h_latency_us,
+                latency_key: "d2h_latency_us",
+                rate: rates.d2h,
+                rate_keys: &["d2h_gbps"],
+            },
             sig,
             exact,
         ),
     );
     rows.push(transfer_row(
-        "GPU ↔ GPU, NVLink one-way, slower direction",
-        m.g2g_latency_us,
-        Some(rates.g2g),
+        m,
+        TransferDisplay {
+            name: "GPU ↔ GPU, NVLink one-way, slower direction",
+            latency_us: m.g2g_latency_us,
+            latency_key: "g2g_latency_us",
+            rate: Some(rates.g2g),
+            rate_keys: &["g2g_forward_gbps", "g2g_reverse_gbps"],
+        },
         sig,
         exact,
     ));
@@ -464,21 +479,37 @@ fn non_transfer_rows(
     ]
 }
 
-fn transfer_row(
-    name: &str,
+#[derive(Clone, Copy)]
+struct TransferDisplay<'a> {
+    name: &'a str,
     latency_us: Option<f64>,
+    latency_key: &'a str,
     rate: Option<TransferRate>,
-    sig: u32,
-    exact: bool,
-) -> [String; 6] {
+    rate_keys: &'a [&'a str],
+}
+
+fn transfer_row(m: &Measured, row: TransferDisplay<'_>, sig: u32, exact: bool) -> [String; 6] {
+    let latency = row
+        .latency_us
+        .map_or_else(String::new, |value| fmt_duration(value / 1e6, sig));
+    let throughput = row.rate.map_or_else(String::new, |value| {
+        let cell = fmt_gbps(value.gbps, sig);
+        if value.basis == Basis::NapkinBench {
+            mark(m, row.rate_keys, cell)
+        } else {
+            cell
+        }
+    });
     [
-        name.to_owned(),
-        latency_us.map_or_else(String::new, |value| fmt_duration(value / 1e6, sig)),
-        rate.map_or_else(String::new, |value| fmt_gbps(value.gbps, sig)),
-        rate.map_or_else(String::new, |value| cell_time(1e6, value.gbps, exact)),
-        rate.map_or_else(String::new, |value| cell_time(1e9, value.gbps, exact)),
-        rate.map_or_else(String::new, |value| {
-            transfer_row_basis(value, latency_us.is_some())
+        row.name.to_owned(),
+        mark(m, &[row.latency_key], latency),
+        throughput,
+        row.rate
+            .map_or_else(String::new, |value| cell_time(1e6, value.gbps, exact)),
+        row.rate
+            .map_or_else(String::new, |value| cell_time(1e9, value.gbps, exact)),
+        row.rate.map_or_else(String::new, |value| {
+            transfer_row_basis(value, row.latency_us.is_some())
         }),
     ]
 }
@@ -518,9 +549,32 @@ fn append_gemm_table(out: &mut String, m: &Measured, exact: bool) {
     }
 }
 
-fn spread_footnote(out: &mut String, m: &Measured) {
+fn sample_displayed(key: &str, m: &Measured, rates: &Rates) -> bool {
+    match key {
+        "sync_us" => m.sync_us.is_some(),
+        "hbm_latency_ns" => m.hbm_latency_ns.is_some(),
+        "h2d_latency_us" => m.h2d_latency_us.is_some(),
+        "d2h_latency_us" => m.d2h_latency_us.is_some(),
+        "g2g_latency_us" => m.g2g_latency_us.is_some(),
+        "h2d_gbps" => rates
+            .h2d
+            .is_some_and(|rate| rate.basis == Basis::NapkinBench),
+        "d2h_gbps" => rates
+            .d2h
+            .is_some_and(|rate| rate.basis == Basis::NapkinBench),
+        "g2g_forward_gbps" | "g2g_reverse_gbps" => rates.g2g.basis == Basis::NapkinBench,
+        "gemm_fp16" => m.compute_tflops.contains_key(&Dtype::Fp16),
+        "gemm_bf16" => m.compute_tflops.contains_key(&Dtype::Bf16),
+        "gemm_tf32" => m.compute_tflops.contains_key(&Dtype::Tf32),
+        "gemm_fp32" => m.compute_tflops.contains_key(&Dtype::Fp32),
+        _ => true,
+    }
+}
+
+fn spread_footnote(out: &mut String, m: &Measured, rates: &Rates) {
     let mut spreads: Vec<String> = SAMPLE_NAMES
         .iter()
+        .filter(|(key, _)| sample_displayed(key, m, rates))
         .filter_map(|(key, name)| {
             m.round_spread(key)
                 .filter(|spread| *spread > SPREAD_FLAG)
