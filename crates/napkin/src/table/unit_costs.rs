@@ -160,7 +160,7 @@ mod tests {
     fn unit_costs_skip_records_for_unknown_gpus() {
         let mut record = *crate::price::find("modal-h100").unwrap();
         record.gpu = "t4";
-        let table = unit_costs(crate::profile::builtin(), &[record]);
+        let table = unit_costs(crate::profile::builtin().unwrap(), &[record]);
         assert_eq!(table_rows(&table)[0], ["Work"]);
     }
 }

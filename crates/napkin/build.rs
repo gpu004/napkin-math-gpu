@@ -1,18 +1,20 @@
-use std::collections::BTreeMap;
+//! Checks `profiles/`, `prices/` and `validation/` and embeds them in the
+//! crate, so that a bad file fails the build and never a user's run.
+
 use std::env;
 use std::fmt::Write as _;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use napkin_profile::collective::{Collective, CollectiveEvidence, Curve, CurvePoint, Topology};
 use napkin_profile::committed::{DATASHEET_IDS, load_profiles};
-use napkin_profile::{
-    Access, Bandwidth, Ceiling, CopyPath, Dtype, Endpoint, GemmAlgo, GemmCheck, GemmShape,
-    GemmShapeSuite, GpuState, HarnessCommit, Latency, Measured, Network, Nvbandwidth, Nvlink,
-    Profile, Repeat, RoundState, Span, Statistic,
-};
-use serde::Deserialize;
+use napkin_profile::embedded::EmbeddedProfiles;
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+
+/// The directory that holds `profiles/`, `prices/` and `validation/`, seen
+/// from this crate's manifest.
+const DATA_DIR: &str = "../..";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -70,28 +72,54 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<(), String> {
-    let manifest_dir = env::var("CARGO_MANIFEST_DIR").map_err(|e| e.to_string())?;
-    let profiles_dir = Path::new(&manifest_dir).join("../../profiles");
-    println!("cargo:rerun-if-changed={}", profiles_dir.display());
-    let (profiles, collectives) = load_profiles(&profiles_dir)?;
-    let generated = emit_profiles(&profiles, &collectives);
-    let out_dir = env::var("OUT_DIR").map_err(|e| e.to_string())?;
-    let output = Path::new(&out_dir).join("profiles.rs");
-    fs::write(&output, generated)
-        .map_err(|error| format!("cannot write {}: {error}", output.display()))?;
-    let prices_dir = Path::new(&manifest_dir).join("../../prices");
-    println!("cargo:rerun-if-changed={}", prices_dir.display());
-    let prices = load_prices(&prices_dir)?;
-    let output = Path::new(&out_dir).join("prices.rs");
+    let manifest_dir = env::var("CARGO_MANIFEST_DIR").map_err(|error| error.to_string())?;
+    let out_dir = env::var("OUT_DIR").map_err(|error| error.to_string())?;
+    let data_dir = Path::new(&manifest_dir).join(DATA_DIR);
+    let out_dir = Path::new(&out_dir);
+
+    let (profiles, collectives) = load_profiles(&watched(&data_dir, "profiles"))?;
+    embed(&out_dir.join("profiles.json"), &EmbeddedProfiles(profiles))?;
+    embed(&out_dir.join("collectives.json"), &collectives)?;
+
+    let prices = load_prices(&watched(&data_dir, "prices"))?;
+    let output = out_dir.join("prices.rs");
     fs::write(&output, emit_prices(&prices)?)
         .map_err(|error| format!("cannot write {}: {error}", output.display()))?;
-    let validation_dir = Path::new(&manifest_dir).join("../../validation");
-    println!("cargo:rerun-if-changed={}", validation_dir.display());
-    let validation_cases = load_validation_cases(&validation_dir)?;
-    let output = Path::new(&out_dir).join("validation.rs");
+    let validation_cases = load_validation_cases(&watched(&data_dir, "validation"))?;
+    let output = out_dir.join("validation.rs");
     fs::write(&output, emit_validation_cases(&validation_cases))
         .map_err(|error| format!("cannot write {}: {error}", output.display()))?;
     Ok(())
+}
+
+/// Names one data directory and has Cargo run this script again when any file
+/// in it changes.
+fn watched(data_dir: &Path, name: &str) -> PathBuf {
+    let directory = data_dir.join(name);
+    println!("cargo:rerun-if-changed={}", directory.display());
+    directory
+}
+
+/// Writes checked values as JSON for the crate to `include_str!`.
+///
+/// The crate parses that JSON with the same type when `napkin` runs. Parsing
+/// it here first, and comparing, means that a user can never be the first to
+/// meet a value that JSON cannot carry.
+fn embed<T: Serialize + DeserializeOwned + PartialEq>(
+    output: &Path,
+    values: &T,
+) -> Result<(), String> {
+    let json = serde_json::to_string(values)
+        .map_err(|error| format!("cannot serialize {}: {error}", output.display()))?;
+    let parsed: T = serde_json::from_str(&json)
+        .map_err(|error| format!("cannot parse {} back: {error}", output.display()))?;
+    if parsed != *values {
+        return Err(format!(
+            "{} parses back to different values",
+            output.display()
+        ));
+    }
+    fs::write(output, json).map_err(|error| format!("cannot write {}: {error}", output.display()))
 }
 
 fn load_validation_cases(validation_dir: &Path) -> Result<Vec<ValidationCasePaths>, String> {
@@ -362,692 +390,4 @@ fn emit_prices(prices: &[PriceRecordInput]) -> Result<String, String> {
     }
     generated.push_str("];\n");
     Ok(generated)
-}
-
-fn emit_profiles(profiles: &[Profile], collectives: &[CollectiveEvidence]) -> String {
-    let mut generated = String::from("fn generated_profiles() -> Vec<Profile> {\n    vec![\n");
-    for profile in profiles {
-        generated.push_str("        generated_profile_");
-        generated.push_str(&profile.id);
-        generated.push_str("(),\n");
-    }
-    generated.push_str("    ]\n}\n");
-    for profile in profiles {
-        emit_profile(profile, &mut generated);
-    }
-    generated.push_str("fn generated_collectives() -> Vec<CollectiveEvidence> {\n    vec![\n");
-    for (index, _) in collectives.iter().enumerate() {
-        let _ = writeln!(generated, "        generated_collective_{index}(),");
-    }
-    generated.push_str("    ]\n}\n");
-    for (index, evidence) in collectives.iter().enumerate() {
-        emit_collective(index, evidence, &mut generated);
-        for (curve_index, curve) in evidence.curves.iter().enumerate() {
-            emit_curve(index, curve_index, curve, &mut generated);
-        }
-    }
-    generated
-}
-
-fn emit_collective(index: usize, evidence: &CollectiveEvidence, generated: &mut String) {
-    let fields = [
-        ("gpu", string_literal(&evidence.gpu)),
-        ("device_name", string_literal(&evidence.device_name)),
-        ("gpu_count", format!("{}_u32", evidence.gpu_count)),
-        ("topology", topology_literal(evidence.topology).to_owned()),
-        ("dtype", dtype_literal(evidence.dtype).to_owned()),
-        ("redop", string_literal(&evidence.redop)),
-        ("rank_layout", string_literal(&evidence.rank_layout)),
-        ("modal_request", string_literal(&evidence.modal_request)),
-        ("captured_at", string_literal(&evidence.captured_at)),
-        ("driver_version", string_literal(&evidence.driver_version)),
-        ("nccl_version", string_literal(&evidence.nccl_version)),
-        ("nccl_tests", string_literal(&evidence.nccl_tests)),
-        ("raw_dir", string_literal(&evidence.raw_dir)),
-    ];
-    let _ = writeln!(
-        generated,
-        "fn generated_collective_{index}() -> CollectiveEvidence {{\n    CollectiveEvidence {{"
-    );
-    for (field, value) in fields {
-        emit_field(generated, "        ", field, &value);
-    }
-    generated.push_str("        curves: vec![\n");
-    for curve_index in 0..evidence.curves.len() {
-        let _ = writeln!(
-            generated,
-            "            generated_curve_{index}_{curve_index}(),"
-        );
-    }
-    generated.push_str("        ],\n    }\n}\n");
-}
-
-fn emit_curve(evidence_index: usize, curve_index: usize, curve: &Curve, generated: &mut String) {
-    let collective = match curve.collective {
-        Collective::AllReduce => "Collective::AllReduce",
-        Collective::AllGather => "Collective::AllGather",
-        Collective::ReduceScatter => "Collective::ReduceScatter",
-    };
-    let _ = writeln!(
-        generated,
-        "#[expect(clippy::unreadable_literal, reason = \"preserve NCCL evidence precision\")]\nfn generated_curve_{evidence_index}_{curve_index}() -> Curve {{\n    Curve {{\n        collective: {collective},\n        command: {},\n        points: vec![",
-        string_literal(&curve.command),
-    );
-    for point in &curve.points {
-        emit_curve_point(point, generated);
-    }
-    generated.push_str("        ],\n    }\n}\n");
-}
-
-fn emit_curve_point(point: &CurvePoint, generated: &mut String) {
-    let _ = writeln!(
-        generated,
-        "            CurvePoint {{ bytes: {}_u64, time_us: {}, algbw_gbps: {}, busbw_gbps: {} }},",
-        point.bytes,
-        float_literal(point.time_us),
-        float_literal(point.algbw_gbps),
-        float_literal(point.busbw_gbps)
-    );
-}
-
-fn topology_literal(topology: Topology) -> &'static str {
-    match topology {
-        Topology::Nvlink => "Topology::Nvlink",
-        Topology::Pcie => "Topology::Pcie",
-        Topology::Rdma => "Topology::Rdma",
-    }
-}
-
-fn emit_profile(profile: &Profile, generated: &mut String) {
-    let Profile {
-        id,
-        name,
-        architecture,
-        modal_gpu,
-        memory_gb,
-        ceiling,
-        measured,
-        nvbandwidth,
-        repeats,
-    } = profile;
-    let Ceiling {
-        hbm_gbps,
-        nvlink,
-        compute_tflops,
-        source,
-        network,
-    } = ceiling;
-    if measured.is_some() {
-        generated.push_str(
-            "#[expect(clippy::unreadable_literal, reason = \"preserve source profile precision\")]\n",
-        );
-    }
-    generated.push_str("fn generated_profile_");
-    generated.push_str(id);
-    generated.push_str("() -> Profile {\n    Profile {\n");
-    emit_field(generated, "        ", "id", &string_literal(id));
-    emit_field(generated, "        ", "name", &string_literal(name));
-    emit_field(
-        generated,
-        "        ",
-        "architecture",
-        &string_literal(architecture),
-    );
-    emit_field(
-        generated,
-        "        ",
-        "modal_gpu",
-        &string_literal(modal_gpu),
-    );
-    emit_field(
-        generated,
-        "        ",
-        "memory_gb",
-        &float_literal(*memory_gb),
-    );
-    generated.push_str("        ceiling: Ceiling {\n");
-    emit_field(
-        generated,
-        "            ",
-        "hbm_gbps",
-        &float_literal(*hbm_gbps),
-    );
-    emit_field(generated, "            ", "nvlink", &emit_nvlink(*nvlink));
-    emit_field(
-        generated,
-        "            ",
-        "compute_tflops",
-        &dtype_map(compute_tflops),
-    );
-    emit_field(generated, "            ", "source", &string_literal(source));
-    let network = network
-        .as_ref()
-        .map_or_else(|| "None".to_owned(), emit_network);
-    emit_field(generated, "            ", "network", &network);
-    generated.push_str("        },\n");
-    let measured = measured.as_ref().map_or_else(
-        || "None".to_owned(),
-        |measured| format!("Some({})", measured_literal(measured)),
-    );
-    emit_field(generated, "        ", "measured", &measured);
-    let nvbandwidth = nvbandwidth
-        .as_ref()
-        .map_or_else(|| "None".to_owned(), emit_nvbandwidth);
-    emit_field(generated, "        ", "nvbandwidth", &nvbandwidth);
-    let repeat_calls = (0..repeats.len())
-        .map(|index| format!("generated_repeat_{id}_{index}()"))
-        .collect::<Vec<_>>()
-        .join(", ");
-    emit_field(
-        generated,
-        "        ",
-        "repeats",
-        &format!("vec![{repeat_calls}]"),
-    );
-    generated.push_str("    }\n}\n");
-    emit_repeats(id, repeats, generated);
-}
-
-fn emit_repeats(id: &str, repeats: &[Repeat], generated: &mut String) {
-    for (index, repeat) in repeats.iter().enumerate() {
-        let _ = writeln!(
-            generated,
-            "#[expect(clippy::unreadable_literal, reason = \"preserve source profile precision\")]\n\
-             fn generated_repeat_{id}_{index}() -> Repeat {{\n    Repeat {{\n        host: Host {{ \
-             cloud_provider: {}, region: {}, task_id: {}, gpu_uuids: {} }},\n        measured: {},\n    }}\n}}",
-            string_literal(&repeat.host.cloud_provider),
-            string_literal(&repeat.host.region),
-            string_literal(&repeat.host.task_id),
-            string_vec(&repeat.host.gpu_uuids),
-            measured_literal(&repeat.measured),
-        );
-    }
-}
-
-fn emit_nvlink(nvlink: Nvlink) -> String {
-    let Nvlink {
-        both_directions_gbps,
-    } = nvlink;
-    format!(
-        "Nvlink {{ both_directions_gbps: {} }}",
-        float_literal(both_directions_gbps)
-    )
-}
-
-fn emit_network(network: &Network) -> String {
-    let Network {
-        system,
-        nic_gbit_per_gpu,
-        gpus_per_node,
-        latency_us,
-        source,
-    } = network;
-    format!(
-        "Some(Network {{ system: {}, nic_gbit_per_gpu: {}, gpus_per_node: {gpus_per_node}_u32, latency_us: {}, source: {} }})",
-        string_literal(system),
-        float_literal(*nic_gbit_per_gpu),
-        float_literal(*latency_us),
-        string_literal(source),
-    )
-}
-
-fn emit_nvbandwidth(evidence: &Nvbandwidth) -> String {
-    let fields = [
-        ("version", string_literal(&evidence.version)),
-        ("git_version", string_literal(&evidence.git_version)),
-        ("repository", string_literal(&evidence.repository)),
-        ("commit", string_literal(&evidence.commit)),
-        ("command", string_vec(&evidence.command)),
-        ("captured_at", string_literal(&evidence.captured_at)),
-        ("gpu_request", string_literal(&evidence.gpu_request)),
-        ("driver_version", string_literal(&evidence.driver_version)),
-        (
-            "cuda_runtime_version",
-            string_literal(&evidence.cuda_runtime_version),
-        ),
-        (
-            "cuda_driver_version",
-            string_literal(&evidence.cuda_driver_version),
-        ),
-        ("devices", string_vec(&evidence.devices)),
-        ("pcie_links", pcie_links_literal(&evidence.pcie_links)),
-        ("topology", string_literal(&evidence.topology)),
-        ("buffer_bytes", format!("{}_u64", evidence.buffer_bytes)),
-        ("samples", format!("{}_u32", evidence.samples)),
-        (
-            "statistic",
-            match evidence.statistic {
-                Statistic::Median => "Statistic::Median".to_owned(),
-                Statistic::Mean => "Statistic::Mean".to_owned(),
-            },
-        ),
-        ("verified", evidence.verified.to_string()),
-        ("bandwidths", bandwidths_literal(&evidence.bandwidths)),
-        ("latencies", latencies_literal(&evidence.latencies)),
-    ];
-    let mut generated = String::from("Some(Nvbandwidth {\n");
-    for (name, value) in fields {
-        emit_field(&mut generated, "            ", name, &value);
-    }
-    generated.push_str("        })");
-    generated
-}
-
-fn string_vec(values: &[String]) -> String {
-    format!(
-        "vec![{}]",
-        values
-            .iter()
-            .map(|value| string_literal(value))
-            .collect::<Vec<_>>()
-            .join(", ")
-    )
-}
-
-fn pcie_links_literal(links: &[napkin_profile::PcieLink]) -> String {
-    let links = links
-        .iter()
-        .map(|link| {
-            format!(
-                "PcieLink {{ r#gen: {}_u8, gen_max: {}_u8, width: {}_u8, width_max: {}_u8 }}",
-                link.r#gen, link.gen_max, link.width, link.width_max
-            )
-        })
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!("vec![{links}]")
-}
-
-fn bandwidths_literal(bandwidths: &[Bandwidth]) -> String {
-    let bandwidths = bandwidths
-        .iter()
-        .map(|bandwidth| {
-            let path = match bandwidth.path {
-                CopyPath::Ce => "CopyPath::Ce",
-                CopyPath::Sm => "CopyPath::Sm",
-            };
-            let access = match bandwidth.access {
-                Some(Access::Read) => "Some(Access::Read)",
-                Some(Access::Write) => "Some(Access::Write)",
-                None => "None",
-            };
-            format!(
-                "Bandwidth {{ testcase: {}, path: {path}, access: {access}, src: {}, dst: {}, initiator: {}_u32, gbps: {} }}",
-                string_literal(&bandwidth.testcase),
-                endpoint_literal(bandwidth.src),
-                endpoint_literal(bandwidth.dst),
-                bandwidth.initiator,
-                float_literal(bandwidth.gbps)
-            )
-        })
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!("vec![{bandwidths}]")
-}
-
-fn latencies_literal(latencies: &[Latency]) -> String {
-    let latencies = latencies
-        .iter()
-        .map(|latency| {
-            format!(
-                "Latency {{ testcase: {}, a: {}, b: {}, ns: {} }}",
-                string_literal(&latency.testcase),
-                endpoint_literal(latency.a),
-                endpoint_literal(latency.b),
-                float_literal(latency.ns)
-            )
-        })
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!("vec![{latencies}]")
-}
-
-fn endpoint_literal(endpoint: Endpoint) -> String {
-    match endpoint {
-        Endpoint::Host => "Endpoint::Host".to_owned(),
-        Endpoint::Gpu(index) => format!("Endpoint::Gpu({index}_u32)"),
-    }
-}
-
-fn measured_literal(measured: &Measured) -> String {
-    let Measured {
-        captured_at,
-        gpu_request,
-        mode,
-        harness_commit,
-        device_name,
-        device_count,
-        compute_capability,
-        sm_count,
-        memory_bytes,
-        driver_version,
-        cuda_version,
-        rounds,
-        launch_us,
-        sync_us,
-        host_copy_gbps,
-        h2d_gbps,
-        d2h_gbps,
-        pcie_gen,
-        pcie_gen_max,
-        pcie_gen_host_max,
-        pcie_width,
-        pcie_width_max,
-        h2d_latency_us,
-        d2h_latency_us,
-        hbm_gbps,
-        elementwise_gbps,
-        hbm_latency_ns,
-        g2g_gbps,
-        g2g_forward_gbps,
-        g2g_reverse_gbps,
-        g2g_latency_us,
-        compute_tflops,
-        gemm_shape,
-        gemm_shapes,
-        checks,
-        samples_ms,
-        gpu_state,
-    } = measured;
-    let fields = [
-        ("captured_at", string_literal(captured_at)),
-        ("gpu_request", string_literal(gpu_request)),
-        ("mode", format!("RunMode::{mode:?}")),
-        ("harness_commit", harness_commit_literal(*harness_commit)),
-        ("device_name", string_literal(device_name)),
-        ("device_count", format!("{device_count}_u32")),
-        ("compute_capability", string_literal(compute_capability)),
-        ("sm_count", format!("{sm_count}_u32")),
-        ("memory_bytes", format!("{memory_bytes}_u64")),
-        ("driver_version", string_literal(driver_version)),
-        ("cuda_version", string_literal(cuda_version)),
-        ("rounds", format!("{rounds}_u32")),
-        ("launch_us", float_literal(*launch_us)),
-        ("sync_us", option_float_literal(*sync_us)),
-        ("host_copy_gbps", float_literal(*host_copy_gbps)),
-        ("h2d_gbps", float_literal(*h2d_gbps)),
-        ("d2h_gbps", float_literal(*d2h_gbps)),
-        ("pcie_gen", option_u8_literal(*pcie_gen)),
-        ("pcie_gen_max", option_u8_literal(*pcie_gen_max)),
-        ("pcie_gen_host_max", option_u8_literal(*pcie_gen_host_max)),
-        ("pcie_width", option_u8_literal(*pcie_width)),
-        ("pcie_width_max", option_u8_literal(*pcie_width_max)),
-        ("h2d_latency_us", option_float_literal(*h2d_latency_us)),
-        ("d2h_latency_us", option_float_literal(*d2h_latency_us)),
-        ("hbm_gbps", float_literal(*hbm_gbps)),
-        ("elementwise_gbps", float_literal(*elementwise_gbps)),
-        ("hbm_latency_ns", option_float_literal(*hbm_latency_ns)),
-        ("g2g_gbps", option_float_literal(*g2g_gbps)),
-        ("g2g_forward_gbps", option_float_literal(*g2g_forward_gbps)),
-        ("g2g_reverse_gbps", option_float_literal(*g2g_reverse_gbps)),
-        ("g2g_latency_us", option_float_literal(*g2g_latency_us)),
-        ("compute_tflops", dtype_map(compute_tflops)),
-        (
-            "gemm_shape",
-            format!(
-                "[{}_u32, {}_u32, {}_u32]",
-                gemm_shape[0], gemm_shape[1], gemm_shape[2]
-            ),
-        ),
-        (
-            "gemm_shapes",
-            gemm_shape_suite_literal(gemm_shapes.as_ref()),
-        ),
-        ("checks", bool_map(checks)),
-        ("samples_ms", samples_map(samples_ms)),
-        (
-            "gpu_state",
-            gpu_state
-                .as_ref()
-                .map_or_else(|| "None".to_owned(), gpu_state_literal),
-        ),
-    ];
-    let mut generated = String::from("Measured {\n");
-    for (name, value) in fields {
-        emit_field(&mut generated, "            ", name, &value);
-    }
-    generated.push_str("        }");
-    generated
-}
-
-fn gemm_shapes_literal(shapes: &[GemmShape]) -> String {
-    let values = shapes
-        .iter()
-        .map(gemm_shape_literal)
-        .collect::<Vec<_>>()
-        .join(",\n                ");
-    format!("vec![{values}]")
-}
-
-fn gemm_shape_suite_literal(suite: Option<&GemmShapeSuite>) -> String {
-    let Some(suite) = suite else {
-        return "None".to_owned();
-    };
-    format!(
-        "Some(GemmShapeSuite {{ captured_at: {}, gpu_request: {}, harness_commit: {}, device_name: {}, driver_version: {}, cuda_version: {}, library: {}, pcie_gen: {}, pcie_width: {}, shapes: {}, checks: {}, samples_ms: {}, gpu_state: {} }})",
-        string_literal(&suite.captured_at),
-        string_literal(&suite.gpu_request),
-        harness_commit_literal(suite.harness_commit),
-        string_literal(&suite.device_name),
-        string_literal(&suite.driver_version),
-        string_literal(&suite.cuda_version),
-        string_literal(&suite.library),
-        option_u8_literal(suite.pcie_gen),
-        option_u8_literal(suite.pcie_width),
-        gemm_shapes_literal(&suite.shapes),
-        bool_map(&suite.checks),
-        samples_map(&suite.samples_ms),
-        suite
-            .gpu_state
-            .as_ref()
-            .map_or_else(|| "None".to_owned(), gpu_state_literal),
-    )
-}
-
-fn gemm_shape_literal(shape: &GemmShape) -> String {
-    let GemmShape {
-        name,
-        m,
-        n,
-        k,
-        dtype,
-        compute_type,
-        scale_type,
-        trans_a,
-        trans_b,
-        lda,
-        ldb,
-        ldc,
-        epilogue,
-        algorithm,
-        workspace_limit_bytes,
-        tflops,
-        check,
-    } = shape;
-    format!(
-        "GemmShape {{ name: {}, m: {m}_u32, n: {n}_u32, k: {k}_u32, dtype: {}, compute_type: {}, scale_type: {}, trans_a: {}, trans_b: {}, lda: {lda}_u32, ldb: {ldb}_u32, ldc: {ldc}_u32, epilogue: {}, algorithm: {}, workspace_limit_bytes: {workspace_limit_bytes}_u64, tflops: {}, check: {} }}",
-        string_literal(name),
-        dtype_literal(*dtype),
-        string_literal(compute_type),
-        string_literal(scale_type),
-        string_literal(trans_a),
-        string_literal(trans_b),
-        string_literal(epilogue),
-        gemm_algo_literal(algorithm),
-        float_literal(*tflops),
-        gemm_check_literal(check),
-    )
-}
-
-fn gemm_algo_literal(algo: &GemmAlgo) -> String {
-    format!(
-        "GemmAlgo {{ id: {}, tile: {}, stages: {}, split_k: {}, reduction_scheme: {}, cta_swizzling: {}, custom_option: {}, workspace_bytes: {}_u64, waves: {} }}",
-        algo.id,
-        algo.tile,
-        algo.stages,
-        algo.split_k,
-        algo.reduction_scheme,
-        algo.cta_swizzling,
-        algo.custom_option,
-        algo.workspace_bytes,
-        float_literal(algo.waves),
-    )
-}
-
-fn gemm_check_literal(check: &GemmCheck) -> String {
-    format!(
-        "GemmCheck {{ sampled: {}_u32, max_abs_error: {}, rtol: {}, atol: {}, passed: {} }}",
-        check.sampled,
-        float_literal(check.max_abs_error),
-        float_literal(check.rtol),
-        float_literal(check.atol),
-        check.passed,
-    )
-}
-
-fn emit_field(generated: &mut String, indent: &str, name: &str, value: &str) {
-    let _ = writeln!(generated, "{indent}{name}: {value},");
-}
-
-fn string_literal(value: &str) -> String {
-    format!("{value:?}.to_owned()")
-}
-
-fn float_literal(value: f64) -> String {
-    format!("{value:?}_f64")
-}
-
-fn harness_commit_literal(harness_commit: HarnessCommit) -> String {
-    format!("HarnessCommit::{harness_commit:?}")
-}
-
-fn option_float_literal(value: Option<f64>) -> String {
-    value.map_or_else(
-        || "None".to_owned(),
-        |value| format!("Some({})", float_literal(value)),
-    )
-}
-
-fn option_u8_literal(value: Option<u8>) -> String {
-    value.map_or_else(|| "None".to_owned(), |value| format!("Some({value}_u8)"))
-}
-
-fn dtype_literal(dtype: Dtype) -> &'static str {
-    match dtype {
-        Dtype::Fp4 => "Dtype::Fp4",
-        Dtype::Fp8 => "Dtype::Fp8",
-        Dtype::Fp16 => "Dtype::Fp16",
-        Dtype::Bf16 => "Dtype::Bf16",
-        Dtype::Tf32 => "Dtype::Tf32",
-        Dtype::Fp32 => "Dtype::Fp32",
-    }
-}
-
-fn dtype_map(values: &BTreeMap<Dtype, f64>) -> String {
-    let entries = values
-        .iter()
-        .map(|(dtype, value)| format!("({}, {})", dtype_literal(*dtype), float_literal(*value)))
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!("BTreeMap::from([{entries}])")
-}
-
-fn bool_map(values: &BTreeMap<String, bool>) -> String {
-    let entries = values
-        .iter()
-        .map(|(name, value)| format!("({}, {value})", string_literal(name)))
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!("BTreeMap::from([{entries}])")
-}
-
-fn samples_map(values: &BTreeMap<String, Vec<f64>>) -> String {
-    let entries = values
-        .iter()
-        .map(|(name, samples)| {
-            let samples = samples
-                .iter()
-                .map(|sample| float_literal(*sample))
-                .collect::<Vec<_>>()
-                .join(", ");
-            format!("({}, vec![{samples}])", string_literal(name))
-        })
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!("BTreeMap::from([{entries}])")
-}
-
-fn gpu_state_literal(state: &GpuState) -> String {
-    let GpuState {
-        source,
-        poll_interval_ms,
-        max_sm_clock_mhz,
-        max_mem_clock_mhz,
-        power_limit_w,
-        warmup_ms,
-        round_ms,
-        rounds,
-    } = state;
-    let rounds = rounds
-        .iter()
-        .map(|(name, rounds)| {
-            let rounds = rounds
-                .iter()
-                .map(round_state_literal)
-                .collect::<Vec<_>>()
-                .join(", ");
-            format!("({}, vec![{rounds}])", string_literal(name))
-        })
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!(
-        "Some(GpuState {{ source: {}, poll_interval_ms: {}, max_sm_clock_mhz: {max_sm_clock_mhz}_u32, \
-         max_mem_clock_mhz: {max_mem_clock_mhz}_u32, power_limit_w: {}, warmup_ms: {}, \
-         round_ms: {}, rounds: BTreeMap::from([{rounds}]) }})",
-        string_literal(source),
-        float_literal(*poll_interval_ms),
-        float_literal(*power_limit_w),
-        float_literal(*warmup_ms),
-        float_literal(*round_ms),
-    )
-}
-
-fn round_state_literal(round: &RoundState) -> String {
-    let RoundState {
-        polls,
-        wall_ms,
-        sm_clock_mhz,
-        mem_clock_mhz,
-        power_w,
-        temperature_c,
-        clock_limit_reasons,
-    } = round;
-    let reasons = clock_limit_reasons
-        .iter()
-        .map(|(name, count)| format!("({}, {count}_u32)", string_literal(name)))
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!(
-        "RoundState {{ polls: {polls}_u32, wall_ms: {}, sm_clock_mhz: {}, mem_clock_mhz: {}, power_w: {}, \
-         temperature_c: {}, clock_limit_reasons: BTreeMap::from([{reasons}]) }}",
-        float_literal(*wall_ms),
-        option_span_literal(*sm_clock_mhz),
-        option_span_literal(*mem_clock_mhz),
-        option_float_literal(*power_w),
-        option_span_literal(*temperature_c),
-    )
-}
-
-fn option_span_literal(span: Option<Span>) -> String {
-    span.map_or_else(
-        || "None".to_owned(),
-        |Span { min, median, max }| {
-            format!(
-                "Some(Span {{ min: {}, median: {}, max: {} }})",
-                float_literal(min),
-                float_literal(median),
-                float_literal(max)
-            )
-        },
-    )
 }

@@ -255,7 +255,7 @@ mod tests {
     fn summary_has_one_latency_and_one_throughput_per_row() {
         let mut h100 = find("h100").cloned().unwrap();
         h100.repeats.clear();
-        let table = summary(&h100, crate::profile::collectives()).unwrap();
+        let table = summary(&h100, crate::profile::collectives().unwrap()).unwrap();
         let rows = table_rows(&table);
         assert_eq!(rows[0], ["Operation", "Latency", "Throughput"]);
         assert!(rows.iter().all(|row| row.len() == 3), "{table}");

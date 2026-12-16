@@ -304,12 +304,12 @@ fn run() -> Result<String, String> {
 
 fn dispatch(command: &Command) -> Result<String, String> {
     match command {
-        Command::Gpus => Ok(cmd_gpus()),
+        Command::Gpus => cmd_gpus(),
         Command::Table { gpu, exact } => cmd_table(gpu, *exact),
         Command::Summary { gpu } => cmd_summary(gpu),
-        Command::UnitCosts => Ok(cmd_unit_costs()),
-        Command::Variation => Ok(cmd_variation()),
-        Command::Compare { exact } => Ok(cmd_compare(*exact)),
+        Command::UnitCosts => cmd_unit_costs(),
+        Command::Variation => cmd_variation(),
+        Command::Compare { exact } => cmd_compare(*exact),
         Command::Estimate {
             gpu,
             dtype,
@@ -412,7 +412,7 @@ fn cmd_collective(
     dtype: Dtype,
     bytes: &str,
 ) -> Result<String, String> {
-    let gpu_profile = get_profile(gpu)?;
+    let gpu_profile = profile::find(gpu)?;
     let query = Query {
         gpu,
         gpu_count,
@@ -532,7 +532,10 @@ fn append_unused_links(out: &mut String, gpu_profile: &Profile) {
 /// points at the datasheet link instead of leaving the user with a bare refusal.
 fn with_network_hint(error: String, gpu_profile: &Profile, query: &Query<'_>) -> String {
     match &gpu_profile.ceiling.network {
-        Some(network) if collective::find_evidence(profile::collectives(), query).is_none() => {
+        Some(network)
+            if profile::collectives()
+                .is_ok_and(|evidence| collective::find_evidence(evidence, query).is_none()) =>
+        {
             format!(
                 "{error}\nevery NCCL Tests curve is one machine; across machines {} has only a datasheet RDMA link: {} Gbit/s = {} per GPU each way, {} one-way, {} GPUs per machine. Combine it with the one-machine curves by hand (README.md, \"Across machines\")",
                 gpu_profile.name,
@@ -555,13 +558,9 @@ fn fmt_curve_bytes(bytes: u64) -> String {
     fmt_binary_bytes(bytes, 3)
 }
 
-fn get_profile(id: &str) -> Result<&'static Profile, String> {
-    profile::find(id).ok_or_else(|| format!("unknown GPU {id:?}; try `napkin gpus`"))
-}
-
-fn cmd_gpus() -> String {
+fn cmd_gpus() -> Result<String, String> {
     let mut out = String::new();
-    for p in profile::builtin() {
+    for p in profile::builtin()? {
         let basis = match (p.rates(false).basis, &p.measured) {
             (Basis::NapkinBench, Some(m)) => format!(
                 "napkin-bench {}",
@@ -575,31 +574,34 @@ fn cmd_gpus() -> String {
             p.id, p.name, p.memory_gb, p.modal_gpu, basis
         );
     }
-    out
+    Ok(out)
 }
 
 fn cmd_table(gpu: &str, exact: bool) -> Result<String, String> {
-    let p = get_profile(gpu)?;
+    let p = profile::find(gpu)?;
     napkin::table::numbers(p, exact)
         .ok_or_else(|| format!("{gpu} has no measured profile; run napkin-bench on it"))
 }
 
 fn cmd_summary(gpu: &str) -> Result<String, String> {
-    let p = get_profile(gpu)?;
-    napkin::table::summary(p, profile::collectives())
+    let p = profile::find(gpu)?;
+    napkin::table::summary(p, profile::collectives()?)
         .ok_or_else(|| format!("{gpu} has no measured profile; run napkin-bench on it"))
 }
 
-fn cmd_unit_costs() -> String {
-    napkin::table::unit_costs(profile::builtin(), price::builtin())
+fn cmd_unit_costs() -> Result<String, String> {
+    Ok(napkin::table::unit_costs(
+        profile::builtin()?,
+        price::builtin(),
+    ))
 }
 
-fn cmd_variation() -> String {
-    napkin::table::variation(profile::builtin())
+fn cmd_variation() -> Result<String, String> {
+    Ok(napkin::table::variation(profile::builtin()?))
 }
 
-fn cmd_compare(exact: bool) -> String {
-    napkin::table::compare(profile::builtin(), exact)
+fn cmd_compare(exact: bool) -> Result<String, String> {
+    Ok(napkin::table::compare(profile::builtin()?, exact))
 }
 
 fn opt_bytes(value: Option<&str>) -> Result<f64, String> {
@@ -666,7 +668,7 @@ fn cmd_estimate(
     overlap: bool,
     ceiling: bool,
 ) -> Result<String, String> {
-    let p = get_profile(gpu)?;
+    let p = profile::find(gpu)?;
     let dimensions = gemm
         .map(str::parse::<GemmDims>)
         .transpose()
@@ -897,7 +899,7 @@ fn cmd_fit(
     per_gpu: Option<&str>,
     headroom: f64,
 ) -> Result<String, String> {
-    let p = get_profile(gpu)?;
+    let p = profile::find(gpu)?;
     let f = fit::fit(
         p,
         units::parse_count(params).map_err(|e| e.to_string())?,
@@ -1219,8 +1221,8 @@ fn cmd_prices() -> Result<String, String> {
 }
 
 fn cmd_breakeven(gpu: &str, vs: &str, dtype: Dtype) -> Result<String, String> {
-    let a = get_profile(gpu)?;
-    let b = get_profile(vs)?;
+    let a = profile::find(gpu)?;
+    let b = profile::find(vs)?;
     napkin::table::breakeven(price::builtin(), a, b, dtype)
         .ok_or_else(|| format!("{gpu} or {vs} has no {dtype} rate"))
 }
@@ -1238,7 +1240,7 @@ fn fmt_tokens(value: f64) -> String {
 }
 
 fn cmd_llm(args: &LlmArgs) -> Result<String, String> {
-    let p = get_profile(&args.gpu)?;
+    let p = profile::find(&args.gpu)?;
     let model = Model {
         layers: args.layers,
         hidden: args.hidden,
@@ -1502,9 +1504,9 @@ fn render_marker(command: &str) -> Result<String, String> {
     match tokens.as_slice() {
         ["table", "--gpu", gpu] => cmd_table(gpu, false),
         ["summary", "--gpu", gpu] => cmd_summary(gpu),
-        ["unit-costs"] => Ok(cmd_unit_costs()),
-        ["variation"] => Ok(cmd_variation()),
-        ["compare"] => Ok(cmd_compare(false)),
+        ["unit-costs"] => cmd_unit_costs(),
+        ["variation"] => cmd_variation(),
+        ["compare"] => cmd_compare(false),
         ["prices"] => Ok(napkin::table::prices(price::builtin())),
         ["breakeven", ..] => {
             let cli = Cli::try_parse_from(std::iter::once("napkin").chain(tokens.iter().copied()))

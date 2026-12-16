@@ -2,6 +2,7 @@
 
 pub mod collective;
 pub mod committed;
+pub mod embedded;
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -55,7 +56,7 @@ impl fmt::Display for Dtype {
 }
 
 /// Datasheet numbers, always dense.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ceiling {
     /// Theoretical HBM bandwidth, GB/s (10^9 bytes/s).
@@ -77,7 +78,7 @@ pub struct Ceiling {
 /// stand in for a one-way rate: an H100 has 18 links × 25 GB/s each way, sold
 /// as 900 GB/s, and `napkin estimate --ceiling --g2g 900GB` must divide by
 /// 450 GB/s.
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Nvlink {
     /// Datasheet total, both directions summed, GB/s (10^9 bytes/s).
@@ -94,7 +95,7 @@ impl Nvlink {
 
 /// Datasheet RDMA link from one GPU to a GPU in another machine. Nothing here
 /// is measured: no NCCL Tests curve in this repository spans two machines.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Network {
     /// Reference system and NIC, e.g. `"DGX H100, ConnectX-7 InfiniBand"`.
@@ -121,7 +122,7 @@ impl Network {
 }
 
 /// One GPU SKU's datasheet profile plus any measured calibration.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Profile {
     /// Short identifier, e.g. `"h100"`.
@@ -148,7 +149,7 @@ pub struct Profile {
 }
 
 /// One repeated full `napkin-bench` run and the machine it ran on.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Repeat {
     pub host: Host,
@@ -370,7 +371,7 @@ pub enum RunMode {
 
 /// Output of `napkin-bench`; all throughputs are decimal
 /// (GB/s = 1e9 B/s, TFLOP/s = 1e12 FLOP/s).
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Measured {
     pub captured_at: String,
     /// Modal `gpu=` request the run landed on, e.g. `"H100!:2"`: the
@@ -453,7 +454,7 @@ pub struct Measured {
 
 /// cuBLASLt shape measurements from a run that may differ from the scalar
 /// measurements stored in [`Measured`].
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GemmShapeSuite {
     /// Time this shape suite was captured.
     pub captured_at: String,
@@ -497,7 +498,7 @@ impl GemmShapeSuite {
 
 /// One cuBLASLt GEMM from the shape suite, D (M × N) = op(A) (M × K) ·
 /// op(B) (K × N), column-major, alpha 1 beta 0.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GemmShape {
     /// Suite label, e.g. `"decode-m8"`.
     pub name: String,
@@ -547,7 +548,7 @@ impl GemmShape {
 }
 
 /// Raw enum values and workspace/waves returned by the cuBLASLt heuristic.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GemmAlgo {
     /// cuBLASLt algorithm ID.
     pub id: i32,
@@ -570,7 +571,7 @@ pub struct GemmAlgo {
 }
 
 /// Output comparison against a float64 reference, using dtype-rounded inputs.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GemmCheck {
     /// Number of deterministically sampled output elements.
     pub sampled: u32,
@@ -702,7 +703,7 @@ impl Measured {
 
 /// GPU state behind the GEMM numbers, read through NVML on the GPU that ran
 /// them.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GpuState {
     /// NVML and wrapper versions, e.g. `"NVML 12.580.95.05 via nvml-wrapper 0.13"`.
     pub source: String,
@@ -723,7 +724,7 @@ pub struct GpuState {
 }
 
 /// What NVML reported while one timed round ran.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RoundState {
     /// NVML polls that landed inside the round; the spans are None and
     /// `power_w` is None when a round was too short to catch any.
@@ -746,7 +747,7 @@ pub struct RoundState {
 }
 
 /// Smallest, median and largest of the polled values.
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Span {
     pub min: f64,
     pub median: f64,
