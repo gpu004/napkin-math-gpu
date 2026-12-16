@@ -246,6 +246,37 @@ mod tests {
     }
 
     #[test]
+    fn short_duration_bills_at_least_one_quantum_and_never_underbills_wall_time() {
+        // A 3 us kernel billed on a 1 h quantum must bill 1 h, not snap down to 0 and error.
+        let short = Job {
+            gpus: 1,
+            busy_s: 3e-6,
+            utilization: 1.0,
+            startup_s: 0.0,
+            idle_s: 0.0,
+            granularity_s: Some(3600.0),
+            work: None,
+        };
+        let billed = cost(&short, 3.95).expect("short kernel under 1 h quantum must succeed");
+        assert_eq!(billed.billed_s, 3600.0);
+        assert!(billed.cost > 0.0 && billed.useful > 0.0 && billed.useful <= 1.0);
+
+        // 60 s startup + 50 ns busy time exceeds one 60 s quantum and must bill two quanta.
+        let over_quantum = Job {
+            gpus: 1,
+            busy_s: 50e-9,
+            utilization: 1.0,
+            startup_s: 60.0,
+            idle_s: 0.0,
+            granularity_s: Some(60.0),
+            work: None,
+        };
+        let billed = cost(&over_quantum, 3.0).unwrap();
+        assert_eq!(billed.billed_s, 120.0);
+        assert!(billed.billed_s >= billed.wall_s);
+    }
+
+    #[test]
     fn computes_work_and_work_per_dollar() {
         let mut input = job();
         input.work = Some(Work::Rate(2500.0));
