@@ -17,6 +17,6 @@
       "tf32": 1125,
       "fp32": 75
     },
-    "source": "https://www.nvidia.com/en-us/data-center/hgx/ — HGX B300 dense FP4 108 PFLOP/s / 8 GPUs; sparse FP8/BF16/TF32 halved for dense; HBM 8 TB/s and NVLink 1.8 TB/s per GPU. That NVLink figure is \"bidirectional GPU-to-GPU bandwidth\": https://developer.nvidia.com/blog/inside-nvidia-blackwell-ultra-the-chip-powering-the-ai-factory-era/ (checked 2026-12-15)."
+    "source": "https://www.nvidia.com/en-us/data-center/hgx/ — HGX B300 dense FP4 108 PFLOP/s / 8 GPUs; sparse FP8/BF16/TF32 halved for dense; HBM 8 TB/s and NVLink 1.8 TB/s per GPU. That NVLink figure is \"1.8 TB/s bidirectional (18 links x 100 GB/s)\": https://developer.nvidia.com/blog/inside-nvidia-blackwell-ultra-the-chip-powering-the-ai-factory-era/ (checked 2026-12-16)."
   }
 }
