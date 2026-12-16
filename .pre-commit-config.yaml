@@ -52,13 +52,13 @@ repos:
         entry: cargo run -q --locked -p napkin -- readme --check README.md PROBLEMS.md
         language: system
         pass_filenames: false
-        files: ^(README\.md|PROBLEMS\.md|profiles/|prices/|crates/napkin/)
+        files: ^(README\.md|PROBLEMS\.md|profiles/|prices/|crates/napkin(-profile)?/)
       - id: validation-check
         name: generated validation report
         entry: cargo run -q --locked -p napkin -- validate --check VALIDATION.md
         language: system
         pass_filenames: false
-        files: ^(VALIDATION\.md|validation/|profiles/|crates/napkin/)
+        files: ^(VALIDATION\.md|validation/|profiles/|crates/napkin(-profile)?/)
       - id: conventional-commit
         name: conventional commit message
         entry: sh scripts/commit-msg.sh

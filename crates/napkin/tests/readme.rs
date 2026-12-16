@@ -20,7 +20,7 @@ fn readme_napkin_blocks_match_renderers() {
         ("<!-- napkin variation -->", napkin::table::variation(all)),
         (
             "<!-- napkin unit-costs -->",
-            napkin::table::unit_costs(all, price::builtin()),
+            napkin::table::unit_costs(all, price::builtin().unwrap()),
         ),
         (
             "<!-- napkin table --gpu h100 -->",
@@ -32,12 +32,12 @@ fn readme_napkin_blocks_match_renderers() {
         ),
         (
             "<!-- napkin prices -->",
-            napkin::table::prices(price::builtin()),
+            napkin::table::prices(price::builtin().unwrap()),
         ),
         (
             "<!-- napkin breakeven --gpu h100 --vs b200 --dtype bf16 -->",
             napkin::table::breakeven(
-                price::builtin(),
+                price::builtin().unwrap(),
                 h100,
                 profile::find("b200").unwrap(),
                 Dtype::Bf16,
@@ -68,7 +68,6 @@ fn readme_napkin_blocks_match_renderers() {
 #[test]
 fn readme_price_comparison_follows_from_records() -> Result<(), Box<dyn std::error::Error>> {
     let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))?;
-    let record = |id: &str| price::find(id).ok_or(format!("missing price record {id}"));
     let bf16_tflops = |gpu: &str| -> Result<f64, String> {
         profile::find(gpu)?
             .rates(false)
@@ -77,10 +76,10 @@ fn readme_price_comparison_follows_from_records() -> Result<(), Box<dyn std::err
             .map(|rate| rate.tflops)
             .ok_or(format!("{gpu} has no bf16 rate"))
     };
-    let h100_aws = record("aws-h100")?.per_gpu_hour();
-    let b200_aws = record("aws-b200")?.per_gpu_hour();
-    let h100_gcp_spot = record("gcp-h100-spot")?.per_gpu_hour();
-    let b200_gcp_spot = record("gcp-b200-spot")?.per_gpu_hour();
+    let h100_aws = price::find("aws-h100")?.per_gpu_hour();
+    let b200_aws = price::find("aws-b200")?.per_gpu_hour();
+    let h100_gcp_spot = price::find("gcp-h100-spot")?.per_gpu_hour();
+    let b200_gcp_spot = price::find("gcp-b200-spot")?.per_gpu_hour();
     let (h100, b200) = (bf16_tflops("h100")?, bf16_tflops("b200")?);
     // The utilization example's 1400 s at 50% on the H100 and 750 s at 30%
     // on the B200, billed at AWS on-demand prices.
@@ -110,7 +109,7 @@ fn readme_price_comparison_follows_from_records() -> Result<(), Box<dyn std::err
         ("give $10,400", b200_aws * 730.0 / 1e3, 3, 10.4),
         (
             "and $8,190",
-            record("aws-b200-1y")?.per_gpu_hour() * 730.0 / 1e3,
+            price::find("aws-b200-1y")?.per_gpu_hour() * 730.0 / 1e3,
             3,
             8.19,
         ),
@@ -576,7 +575,7 @@ fn problem_teaching_constants_match_profiles() -> Result<(), Box<dyn std::error:
         .compute_tflops
         .get(&Dtype::Bf16)
         .ok_or("h100 has no bf16 ceiling")?;
-    let price = price::find("modal-h100").ok_or("missing modal-h100 price")?;
+    let price = price::find("modal-h100")?;
     let h2d_row =
         "| Host → device, `P` | 56 GB/s | NVBandwidth CE 512 MiB pinned copy, PCIe Gen5 x16 |";
     assert_eq!(h2d.basis, Basis::Nvbandwidth);
