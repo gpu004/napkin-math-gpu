@@ -1,10 +1,18 @@
-//! Parses the runs committed under `profiles/` and rejects any that must not
-//! be there. The `napkin` build reads every run through this module, so a
-//! file that fails here cannot be built into the estimator.
+//! Loads the files committed under `profiles/` and rejects any that must not
+//! be there. The `napkin` build reads every file through this module, so one
+//! that fails here cannot be built into the estimator.
 
 use std::collections::BTreeSet;
 
 use crate::{GemmShapeSuite, Measured, Repeat, tflops};
+
+mod profiles;
+
+pub use profiles::load_profiles;
+
+/// The GPUs that `profiles/` must describe, in the order `napkin gpus` lists
+/// them. Prices and evidence directories may name no other GPU.
+pub const DATASHEET_IDS: [&str; 4] = ["a100", "h100", "b200", "b300"];
 
 /// Parses `profiles/<id>.measured.json` for the datasheet profile `id`, whose
 /// Modal request is `modal_gpu`.
