@@ -105,8 +105,12 @@ pub fn cost(job: &Job, price_per_gpu_hour: f64) -> Result<Cost, CostError> {
     let wall_s = job.startup_s + running_s + job.idle_s;
     let billed_s = job.granularity_s.map_or(wall_s, |granularity| {
         let units = wall_s / granularity;
-        let units = if (units - units.round()).abs() < 1e-9 {
-            units.round()
+        let rounded = units.round();
+        let units = if rounded >= 1.0
+            && units > rounded
+            && units - rounded <= 16.0 * f64::EPSILON * rounded
+        {
+            rounded
         } else {
             units.ceil()
         };
