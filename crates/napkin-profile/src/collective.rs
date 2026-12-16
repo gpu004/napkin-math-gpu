@@ -84,7 +84,7 @@ impl fmt::Display for Topology {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CurvePoint {
     pub bytes: u64,
     pub time_us: f64,
@@ -92,14 +92,14 @@ pub struct CurvePoint {
     pub busbw_gbps: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Curve {
     pub collective: Collective,
     pub command: String,
     pub points: Vec<CurvePoint>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CollectiveEvidence {
     pub gpu: String,
     pub device_name: String,

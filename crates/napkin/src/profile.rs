@@ -1,35 +1,55 @@
-//! Built-in GPU profiles, generated from `profiles/*.json` by `build.rs` and validated at build time;
+//! Built-in GPU profiles. `build.rs` checks `profiles/` and embeds it as JSON;
 //! types come from `napkin-profile`.
 
-use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-use napkin_profile::collective::{Collective, CollectiveEvidence, Curve, CurvePoint, Topology};
+use napkin_profile::collective::CollectiveEvidence;
+use napkin_profile::embedded::EmbeddedProfiles;
 
 pub use napkin_profile::*;
 
-static BUILTIN: LazyLock<Vec<Profile>> = LazyLock::new(generated_profiles);
-static COLLECTIVES: LazyLock<Vec<CollectiveEvidence>> = LazyLock::new(generated_collectives);
+static BUILTIN: LazyLock<Result<Vec<Profile>, String>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/profiles.json")))
+        .map(|EmbeddedProfiles(profiles)| profiles)
+        .map_err(|error| format!("cannot read the built-in GPU profiles: {error}"))
+});
+static COLLECTIVES: LazyLock<Result<Vec<CollectiveEvidence>, String>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/collectives.json")))
+        .map_err(|error| format!("cannot read the built-in NCCL Tests evidence: {error}"))
+});
 
 /// Returns the built-in profiles in a100, h100, b200, b300 order.
-pub fn builtin() -> &'static [Profile] {
-    BUILTIN.as_slice()
+///
+/// # Errors
+/// Returns an error if the embedded JSON does not parse. The build parses the
+/// same JSON with the same types, so a crate that compiled does not reach it.
+pub fn builtin() -> Result<&'static [Profile], String> {
+    BUILTIN.as_deref().map_err(Clone::clone)
 }
 
 /// Returns the built-in NCCL Tests collective evidence.
-pub fn collectives() -> &'static [CollectiveEvidence] {
-    COLLECTIVES.as_slice()
+///
+/// # Errors
+/// As [`builtin`].
+pub fn collectives() -> Result<&'static [CollectiveEvidence], String> {
+    COLLECTIVES.as_deref().map_err(Clone::clone)
 }
 
 /// Finds a built-in profile by its identifier.
-pub fn find(id: &str) -> Option<&'static Profile> {
-    BUILTIN.iter().find(|profile| profile.id == id)
+///
+/// # Errors
+/// Returns an error if no profile has this identifier, or as [`builtin`].
+pub fn find(id: &str) -> Result<&'static Profile, String> {
+    builtin()?
+        .iter()
+        .find(|profile| profile.id == id)
+        .ok_or_else(|| format!("unknown GPU {id:?}; try `napkin gpus`"))
 }
-
-include!(concat!(env!("OUT_DIR"), "/profiles.rs"));
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use super::*;
 
     const H100_RAW: &str = include_str!("../tests/fixtures/nvbandwidth/h100x2/nvbandwidth.json");
@@ -40,6 +60,7 @@ mod tests {
     fn builtin_profiles_keep_datasheet_order() {
         assert_eq!(
             builtin()
+                .unwrap()
                 .iter()
                 .map(|profile| profile.id.as_str())
                 .collect::<Vec<_>>(),
@@ -48,9 +69,9 @@ mod tests {
     }
 
     #[test]
-    fn find_returns_none_for_unknown_id() {
-        assert!(find("t4").is_none());
-        assert!(find("b200").is_some());
+    fn find_rejects_an_unknown_id() {
+        assert!(find("t4").is_err());
+        assert!(find("b200").is_ok());
     }
 
     #[test]
@@ -115,7 +136,7 @@ mod tests {
     fn all_builtin_gpus_have_measured_profiles() {
         for id in ["a100", "h100", "b200", "b300"] {
             assert!(
-                find(id).is_some_and(|profile| profile.measured.is_some()),
+                find(id).is_ok_and(|profile| profile.measured.is_some()),
                 "{id}"
             );
         }
@@ -123,9 +144,7 @@ mod tests {
 
     #[test]
     fn ceiling_basis_has_no_host_or_launch_rates() -> Result<(), String> {
-        let Some(b200) = find("b200") else {
-            return Err("built-in b200 profile is missing".to_owned());
-        };
+        let b200 = find("b200")?;
         let rates = b200.rates(true);
         assert_eq!(rates.basis, Basis::Datasheet);
         assert!(rates.h2d.is_none());
@@ -139,6 +158,7 @@ mod tests {
     #[test]
     fn ceiling_g2g_is_one_direction_of_nvlink() {
         let one_way = builtin()
+            .unwrap()
             .iter()
             .map(|profile| (profile.id.as_str(), profile.rates(true).g2g.gbps))
             .collect::<Vec<_>>();
@@ -158,7 +178,7 @@ mod tests {
     // the 395 GB/s it measures.
     #[test]
     fn measured_g2g_rates_stay_below_the_one_way_ceiling() {
-        for profile in builtin() {
+        for profile in builtin().unwrap() {
             let ceiling = profile.ceiling.nvlink.one_way_gbps();
             let runs = profile
                 .measured
@@ -191,9 +211,7 @@ mod tests {
 
     #[test]
     fn transfer_metrics_display_and_match_link_semantics() -> Result<(), String> {
-        let Some(mut profile) = find("h100").cloned() else {
-            return Err("built-in h100 profile is missing".to_owned());
-        };
+        let mut profile = find("h100")?.clone();
         let Some(measured) = profile.measured.as_mut() else {
             return Err("built-in h100 measured profile is missing".to_owned());
         };
@@ -308,15 +326,17 @@ mod tests {
     #[test]
     fn nvbandwidth_identity_matches_profile_name_count_and_request() -> Result<(), String> {
         let evidence = parsed_fixture()?;
-        let a100 = find("a100")
-            .and_then(|profile| profile.measured.as_ref())
+        let a100 = find("a100")?
+            .measured
+            .as_ref()
             .ok_or_else(|| "built-in a100 measured profile is missing".to_owned())?;
         assert!(matches!(
             evidence.check_identity(a100),
             Err(ref error) if error.contains("device_name")
         ));
-        let h100 = find("h100")
-            .and_then(|profile| profile.measured.as_ref())
+        let h100 = find("h100")?
+            .measured
+            .as_ref()
             .ok_or_else(|| "built-in h100 measured profile is missing".to_owned())?;
         let mut changed = h100.clone();
         changed.device_count = 3;
@@ -329,7 +349,7 @@ mod tests {
 
     #[test]
     fn h100_transfer_rates_use_nvbandwidth_and_ceiling_override() -> Result<(), String> {
-        let h100 = find("h100").ok_or_else(|| "built-in h100 profile is missing".to_owned())?;
+        let h100 = find("h100")?;
         let rates = h100.rates(false);
         assert_eq!(rates.h2d.map(|rate| rate.basis), Some(Basis::Nvbandwidth));
         assert_eq!(rates.d2h.map(|rate| rate.basis), Some(Basis::Nvbandwidth));

@@ -196,7 +196,7 @@ pub fn estimate_with<'a>(
 /// Returns a useful rejection when query quantities or exact measured evidence
 /// do not support the requested estimate; curves are never extrapolated.
 pub fn estimate(query: &Query<'_>) -> Result<CollectiveEstimate<'static>, String> {
-    estimate_with(profile::collectives(), query)
+    estimate_with(profile::collectives()?, query)
 }
 
 #[cfg(test)]
@@ -297,7 +297,7 @@ mod tests {
 
     #[test]
     fn embedded_h100_two_gpu_curves_are_available() {
-        assert!(crate::profile::collectives().iter().any(|item| {
+        assert!(crate::profile::collectives().unwrap().iter().any(|item| {
             item.gpu == "h100"
                 && item.gpu_count == 2
                 && item.topology == Topology::Nvlink
