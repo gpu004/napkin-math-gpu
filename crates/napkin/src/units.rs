@@ -191,20 +191,23 @@ pub fn round_sig(v: f64, sig: u32) -> f64 {
 #[must_use]
 pub fn fmt_sig(v: f64, sig: u32) -> String {
     let rounded = round_sig(v, sig);
+    if !rounded.is_finite() {
+        return format!("{rounded}");
+    }
     if rounded == 0.0 {
         return "0".to_owned();
     }
-    if rounded.fract() == 0.0 && rounded.abs() < 1e15 {
+    let decimal_places =
+        (f64::from(sig.saturating_sub(1)) - rounded.abs().log10().floor()).max(0.0);
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the decimal precision is bounded by the significant digit count and f64 range"
+    )]
+    let decimals = decimal_places as usize;
+    if rounded.fract() == 0.0 || decimals == 0 {
         format!("{rounded:.0}")
     } else {
-        let decimal_places =
-            (f64::from(sig.saturating_sub(1)) - rounded.abs().log10().floor()).max(0.0);
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "the decimal precision is bounded by the significant digit count and f64 range"
-        )]
-        let decimals = decimal_places as usize;
         format!("{rounded:.decimals$}")
             .trim_end_matches('0')
             .trim_end_matches('.')
