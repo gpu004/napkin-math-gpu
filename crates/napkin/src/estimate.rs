@@ -1071,6 +1071,55 @@ mod tests {
     }
 
     #[test]
+    fn force_ceiling_ignores_measured_gemm_shape_rate() {
+        let mut profile = fixture();
+        let measured = profile.measured.as_mut().unwrap();
+        measured.gemm_shapes = Some(napkin_profile::GemmShapeSuite {
+            captured_at: "2026-10-14T00:00:00Z".to_owned(),
+            gpu_request: "H100!:2".to_owned(),
+            harness_commit: HarnessCommit::NotRecorded,
+            device_name: measured.device_name.clone(),
+            driver_version: "580.95.05".to_owned(),
+            cuda_version: "12.9".to_owned(),
+            library: "cuBLASLt 120901".to_owned(),
+            pcie_gen: Some(5),
+            pcie_width: Some(16),
+            shapes: vec![shape_fixture()],
+            checks: BTreeMap::from([("gemm_shape_prefill_bf16_check".to_owned(), true)]),
+            samples_ms: BTreeMap::from([("gemm_shape_prefill_bf16".to_owned(), vec![2.0, 2.0])]),
+            gpu_state: None,
+        });
+        let dims = GemmDims {
+            m: 4096,
+            n: 28672,
+            k: 8192,
+        };
+        let workload = Workload {
+            dtype: Dtype::Bf16,
+            throughput: Throughput::Shape(dims),
+            flops: 1e12,
+            hbm_bytes: 1e9,
+            host_bytes: 0.0,
+            h2d: Transfer::default(),
+            d2h: Transfer::default(),
+            g2g: Transfer::default(),
+            copy_mode: CopyMode::Sync,
+            launches: 0,
+        };
+        let ceiling_tflops = profile.ceiling.compute_tflops[&Dtype::Bf16];
+        let est = estimate(&profile, &workload, Mode::Serial, true).unwrap();
+        assert_eq!(est.compute_basis, Basis::Datasheet);
+        assert_eq!(est.compute_tflops, ceiling_tflops);
+        assert_eq!(
+            est.compute_source,
+            ComputeSource::Unmatched {
+                dims,
+                basis: Basis::Datasheet
+            }
+        );
+    }
+
+    #[test]
     fn unmatched_gemm_uses_peak_without_interpolation() {
         let workload = Workload {
             dtype: Dtype::Bf16,
