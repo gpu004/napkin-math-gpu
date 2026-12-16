@@ -166,7 +166,7 @@ details differ from one machine:
   launcher refuses the run, which would have measured Ethernet. An EFA cluster
   needs the `aws-ofi-nccl` plugin and a label of its own.
 
-`crates/napkin/build.rs` parses these files at build time and rejects any run
+`napkin_profile::committed` parses these files at build time and rejects any run
 whose correctness checks failed or were off, whose `algbw` does not equal
 `size / time` or whose `busbw` does not equal `algbw` times the
 [PERFORMANCE.md](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)
