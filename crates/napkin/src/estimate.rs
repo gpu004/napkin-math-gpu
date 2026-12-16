@@ -579,7 +579,7 @@ mod tests {
     use hegel::generators as gs;
 
     use super::*;
-    use crate::profile::{Ceiling, HarnessCommit, Measured, Nvlink, RunMode};
+    use crate::profile::{Ceiling, HarnessCommit, Measured, RunMode};
 
     fn near(actual: f64, expected: f64) {
         let difference = (actual - expected).abs();
@@ -661,9 +661,7 @@ mod tests {
             memory_gb: 80.0,
             ceiling: Ceiling {
                 hbm_gbps: 2000.0,
-                nvlink: Nvlink {
-                    both_directions_gbps: 900.0,
-                },
+                nvlink: serde_json::from_str(r#"{"both_directions_gbps": 900}"#).unwrap(),
                 compute_tflops: compute.clone(),
                 source: "fixture".to_owned(),
                 network: None,

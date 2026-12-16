@@ -12,11 +12,13 @@ use serde::{Deserialize, Serialize};
 
 mod harness;
 pub mod nvbandwidth;
+mod nvlink;
 
 pub use harness::HarnessCommit;
 pub use nvbandwidth::{
     Access, Bandwidth, CopyPath, Endpoint, Latency, Nvbandwidth, PcieLink, Statistic,
 };
+pub use nvlink::Nvlink;
 
 /// GPU numeric precisions, ordered low to high bit-width.
 #[derive(
@@ -70,28 +72,6 @@ pub struct Ceiling {
     /// Scale-out link between machines; `None` until a sourced figure exists.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub network: Option<Network>,
-}
-
-/// `NVLink` bandwidth of one GPU to all its peers together.
-///
-/// NVIDIA publishes the sum of both directions, but a copy from one GPU to
-/// another uses only one. The figure is kept in its own type so that it cannot
-/// stand in for a one-way rate: an H100 has 18 links × 25 GB/s each way, sold
-/// as 900 GB/s, and `napkin estimate --ceiling --g2g 900GB` must divide by
-/// 450 GB/s.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Nvlink {
-    /// Datasheet total, both directions summed, GB/s (10^9 bytes/s).
-    pub both_directions_gbps: f64,
-}
-
-impl Nvlink {
-    /// The most one GPU can send, or receive, over `NVLink`, GB/s.
-    #[must_use]
-    pub fn one_way_gbps(self) -> f64 {
-        self.both_directions_gbps / 2.0
-    }
 }
 
 /// Datasheet RDMA link from one GPU to a GPU in another machine. Nothing here

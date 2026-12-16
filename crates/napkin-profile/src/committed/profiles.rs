@@ -315,7 +315,7 @@ fn validate_ceiling(id: &str, ceiling: &Ceiling) -> Result<(), String> {
     if ceiling.hbm_gbps <= 0.0 {
         return Err(format!("profile {id:?} has nonpositive ceiling.hbm_gbps"));
     }
-    if ceiling.nvlink.both_directions_gbps <= 0.0 {
+    if ceiling.nvlink.both_directions_gbps() <= 0.0 {
         return Err(format!(
             "profile {id:?} has nonpositive ceiling.nvlink.both_directions_gbps"
         ));
