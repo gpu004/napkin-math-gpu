@@ -489,20 +489,24 @@ fn compute_throughput(
             ))
         }
         Throughput::Shape(dims) => {
-            if let Some((suite, shape)) = profile.measured.as_ref().and_then(|measured| {
-                measured.gemm_shapes.as_ref().and_then(|suite| {
-                    suite
-                        .shapes
-                        .iter()
-                        .find(|shape| {
-                            shape.dtype == dtype
-                                && shape.m == dims.m
-                                && shape.n == dims.n
-                                && shape.k == dims.k
-                        })
-                        .map(|shape| (suite, shape))
-                })
-            }) {
+            let matched = (rates.basis == Basis::NapkinBench)
+                .then_some(profile.measured.as_ref())
+                .flatten()
+                .and_then(|measured| {
+                    measured.gemm_shapes.as_ref().and_then(|suite| {
+                        suite
+                            .shapes
+                            .iter()
+                            .find(|shape| {
+                                shape.dtype == dtype
+                                    && shape.m == dims.m
+                                    && shape.n == dims.n
+                                    && shape.k == dims.k
+                            })
+                            .map(|shape| (suite, shape))
+                    })
+                });
+            if let Some((suite, shape)) = matched {
                 Ok((
                     shape.tflops,
                     Basis::NapkinBench,
