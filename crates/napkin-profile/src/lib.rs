@@ -3,6 +3,7 @@
 pub mod collective;
 pub mod committed;
 pub mod embedded;
+pub mod price;
 
 use std::collections::BTreeMap;
 use std::fmt;

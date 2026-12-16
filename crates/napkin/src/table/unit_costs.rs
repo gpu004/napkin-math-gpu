@@ -87,7 +87,7 @@ pub fn unit_costs(profiles: &[Profile], records: &[PriceRecord]) -> String {
     price.extend(
         columns
             .iter()
-            .map(|(record, _, _)| fmt_money(record.per_gpu_hour(), record.currency)),
+            .map(|(record, _, _)| fmt_money(record.per_gpu_hour(), &record.currency)),
     );
     emit_owned(&mut out, &price);
     for row in &UNIT_COSTS {
@@ -98,7 +98,7 @@ pub fn unit_costs(profiles: &[Profile], records: &[PriceRecord]) -> String {
                 |seconds| {
                     fmt_money_sig(
                         f64::from(row.gpus_billed) * seconds * record.per_gpu_hour() / 3600.0,
-                        record.currency,
+                        &record.currency,
                         SIG,
                     )
                 },
@@ -134,7 +134,7 @@ mod tests {
         measured.d2h_gbps = 50.0;
         measured.g2g_gbps = Some(500.0);
         measured.compute_tflops.insert(Dtype::Bf16, 1000.0);
-        let mut record = *crate::price::find("modal-h100").unwrap();
+        let mut record = crate::price::find("modal-h100").unwrap().clone();
         record.amount = 1.0;
         record.per = crate::price::Per::Second;
         let table = unit_costs(&[profile], &[record]);
@@ -158,8 +158,8 @@ mod tests {
 
     #[test]
     fn unit_costs_skip_records_for_unknown_gpus() {
-        let mut record = *crate::price::find("modal-h100").unwrap();
-        record.gpu = "t4";
+        let mut record = crate::price::find("modal-h100").unwrap().clone();
+        record.gpu = "t4".to_owned();
         let table = unit_costs(crate::profile::builtin().unwrap(), &[record]);
         assert_eq!(table_rows(&table)[0], ["Work"]);
     }

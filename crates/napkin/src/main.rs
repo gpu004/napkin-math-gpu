@@ -13,7 +13,7 @@ use napkin::estimate::{
 };
 use napkin::fit;
 use napkin::llm::{self, Model, Workload as LlmWorkload, element_bytes};
-use napkin::price::{self, Date, STALE_AFTER_DAYS, Terms};
+use napkin::price::{self, Date, STALE_AFTER_DAYS};
 use napkin::profile::collective::{Collective, Topology};
 use napkin::profile::{self, Basis, Dtype, Profile};
 use napkin::units::{
@@ -592,7 +592,7 @@ fn cmd_summary(gpu: &str) -> Result<String, String> {
 fn cmd_unit_costs() -> Result<String, String> {
     Ok(napkin::table::unit_costs(
         profile::builtin()?,
-        price::builtin(),
+        price::builtin()?,
     ))
 }
 
@@ -1029,9 +1029,7 @@ fn cmd_cost(
 /// headline line, and the price provenance plus any commitment or partial
 /// instance caveat.
 fn offer_price(record_id: &str, gpus: u32) -> Result<(f64, String, Option<String>), String> {
-    let record = price::find(record_id).ok_or_else(|| {
-        format!("no price record {record_id:?}; run `napkin prices` or pass --price")
-    })?;
+    let record = price::find(record_id)?;
     let today = Date::today().ok_or_else(|| "system clock is before the Unix epoch".to_owned())?;
     let age = record.age_days(today);
     let display_price = record.listed_price();
@@ -1042,7 +1040,7 @@ fn offer_price(record_id: &str, gpus: u32) -> Result<(f64, String, Option<String
         record.provider,
         record.sku,
         record.id,
-        fmt_money(record.per_gpu_hour(), record.currency)
+        fmt_money(record.per_gpu_hour(), &record.currency)
     );
     let mut price_line = if record.is_stale(today) {
         format!(
@@ -1055,7 +1053,7 @@ fn offer_price(record_id: &str, gpus: u32) -> Result<(f64, String, Option<String
             record.date, record.source
         )
     };
-    if let Terms::Commitment { years } = record.terms {
+    if let Some(years) = record.terms.commitment_years() {
         let _ = writeln!(
             price_line,
             "commitment  billed every hour of the {years}-year term, busy or not; this counts only this job's hours"
@@ -1203,13 +1201,13 @@ fn write_per_dollar(out: &mut String, value: f64, unit: &str, currency: &str) {
 
 fn cmd_prices() -> Result<String, String> {
     let today = Date::today().ok_or_else(|| "system clock is before the Unix epoch".to_owned())?;
-    let mut out = napkin::table::prices(price::builtin());
+    let mut out = napkin::table::prices(price::builtin()?);
     out.push('\n');
     let _ = writeln!(
         out,
         "today {today}; records older than {STALE_AFTER_DAYS} days are stale"
     );
-    for record in price::builtin() {
+    for record in price::builtin()? {
         let age = record.age_days(today);
         if record.is_stale(today) {
             let _ = writeln!(out, "{}  STALE, {age} days old", record.id);
@@ -1223,7 +1221,7 @@ fn cmd_prices() -> Result<String, String> {
 fn cmd_breakeven(gpu: &str, vs: &str, dtype: Dtype) -> Result<String, String> {
     let a = profile::find(gpu)?;
     let b = profile::find(vs)?;
-    napkin::table::breakeven(price::builtin(), a, b, dtype)
+    napkin::table::breakeven(price::builtin()?, a, b, dtype)
         .ok_or_else(|| format!("{gpu} or {vs} has no {dtype} rate"))
 }
 
@@ -1507,7 +1505,7 @@ fn render_marker(command: &str) -> Result<String, String> {
         ["unit-costs"] => cmd_unit_costs(),
         ["variation"] => cmd_variation(),
         ["compare"] => cmd_compare(false),
-        ["prices"] => Ok(napkin::table::prices(price::builtin())),
+        ["prices"] => Ok(napkin::table::prices(price::builtin()?)),
         ["breakeven", ..] => {
             let cli = Cli::try_parse_from(std::iter::once("napkin").chain(tokens.iter().copied()))
                 .map_err(|error| error.to_string())?;

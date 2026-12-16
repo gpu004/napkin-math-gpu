@@ -150,7 +150,7 @@ pub fn prices(records: &[PriceRecord]) -> String {
         let source_text = record
             .source
             .strip_prefix("https://")
-            .unwrap_or(record.source);
+            .unwrap_or(&record.source);
         // The Azure API query string is longer than the rest of the row; the
         // link keeps it.
         let source_text = source_text
@@ -162,20 +162,20 @@ pub fn prices(records: &[PriceRecord]) -> String {
             &mut out,
             &[
                 &id,
-                record.provider,
-                record.sku,
-                record.gpu,
+                &record.provider,
+                &record.sku,
+                &record.gpu,
                 &price,
-                &fmt_money(record.per_gpu_hour(), record.currency),
+                &fmt_money(record.per_gpu_hour(), &record.currency),
                 &terms,
                 &record.date.to_string(),
                 &source,
             ],
         );
         if let Some((_, ids)) = notes.iter_mut().find(|(note, _)| *note == record.note) {
-            ids.push(record.id);
+            ids.push(&record.id);
         } else {
-            notes.push((record.note, vec![record.id]));
+            notes.push((&record.note, vec![&record.id]));
         }
     }
     out.push('\n');
@@ -233,10 +233,10 @@ pub fn breakeven(
         emit(
             &mut out,
             &[
-                price_a.provider,
+                &price_a.provider,
                 &price_a.terms_label(),
-                &fmt_money(price_a.per_gpu_hour(), price_a.currency),
-                &fmt_money(price_b.per_gpu_hour(), price_b.currency),
+                &fmt_money(price_a.per_gpu_hour(), &price_a.currency),
+                &fmt_money(price_b.per_gpu_hour(), &price_b.currency),
                 &format!("{} PFLOP", fmt_sig(work_a, 2)),
                 &format!("{} PFLOP", fmt_sig(work_b, 2)),
                 &format!("{}× {name_a}'s utilization", fmt_sig(work_a / work_b, 2)),
