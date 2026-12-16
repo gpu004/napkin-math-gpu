@@ -1,20 +1,10 @@
 //! Prediction-versus-observation cases embedded from `validation/`.
 
+use napkin_profile::committed::ValidationCase;
 use serde::Deserialize;
 
 use crate::estimate::{self, CopyMode, Estimate, Mode, Transfer, Workload};
 use crate::profile::{self, Dtype};
-
-struct EmbeddedCase {
-    id: &'static str,
-    case_json: &'static str,
-    run_json: &'static str,
-    observation_json: &'static str,
-    finding: &'static str,
-    source_files: &'static [&'static str],
-}
-
-include!(concat!(env!("OUT_DIR"), "/validation.rs"));
 
 /// A parsed case and its prediction, observation, and run metadata.
 #[derive(Debug)]
@@ -215,11 +205,14 @@ struct NvBandwidthTestcase {
 /// Returns an error for malformed case/evidence JSON, missing profiles,
 /// invalid observations, or a workload the estimator cannot model.
 pub fn cases() -> Result<Vec<Case>, String> {
-    GENERATED_VALIDATION_CASES.iter().map(parse_case).collect()
+    let cases: Vec<ValidationCase> =
+        serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/validation.json")))
+            .map_err(|error| format!("cannot read the built-in validation cases: {error}"))?;
+    cases.into_iter().map(parse_case).collect()
 }
 
-fn parse_case(embedded: &EmbeddedCase) -> Result<Case, String> {
-    let input: CaseInput = serde_json::from_str(embedded.case_json)
+fn parse_case(embedded: ValidationCase) -> Result<Case, String> {
+    let input: CaseInput = serde_json::from_str(&embedded.case_json)
         .map_err(|error| format!("invalid case JSON for {}: {error}", embedded.id))?;
     if input.id != embedded.id {
         return Err(format!(
@@ -232,9 +225,9 @@ fn parse_case(embedded: &EmbeddedCase) -> Result<Case, String> {
         .map_err(|error| format!("validation case {}: {error}", embedded.id))?;
     let estimate = estimate::estimate(profile, &workload, mode, false)
         .map_err(|error| format!("cannot estimate validation case {}: {error}", embedded.id))?;
-    let run: RunInfo = serde_json::from_str(embedded.run_json)
+    let run: RunInfo = serde_json::from_str(&embedded.run_json)
         .map_err(|error| format!("invalid run JSON for {}: {error}", embedded.id))?;
-    let observation = parse_observation(embedded, &input.observation, &workload)?;
+    let observation = parse_observation(&embedded, &input.observation, &workload)?;
     if !(input.tolerance.low.is_finite()
         && input.tolerance.high.is_finite()
         && input.tolerance.low > 0.0
@@ -264,7 +257,7 @@ fn parse_case(embedded: &EmbeddedCase) -> Result<Case, String> {
         "within"
     };
     Ok(Case {
-        id: embedded.id.to_owned(),
+        id: embedded.id,
         title: input.title,
         gpu: input.gpu,
         modal_request: input.modal_request,
@@ -272,13 +265,9 @@ fn parse_case(embedded: &EmbeddedCase) -> Result<Case, String> {
         derivation: input.derivation,
         match_items: input.match_items,
         excludes: input.excludes,
-        finding: embedded.finding.to_owned(),
+        finding: embedded.finding,
         observation_file: input.observation.file,
-        source_files: embedded
-            .source_files
-            .iter()
-            .map(|file| (*file).to_owned())
-            .collect(),
+        source_files: embedded.source_files,
         observation_tool: input.observation.tool,
         observation_metric: input.observation.metric,
         workload,
@@ -324,14 +313,14 @@ fn build_workload(input: &WorkloadInput) -> (Workload, Mode) {
 }
 
 fn parse_observation(
-    embedded: &EmbeddedCase,
+    embedded: &ValidationCase,
     input: &ObservationInput,
     workload: &Workload,
 ) -> Result<ParsedObservation, String> {
     match input.kind {
         ObservationKind::Timer => {
-            let timer: TimerObservation =
-                serde_json::from_str(embedded.observation_json).map_err(|error| {
+            let timer: TimerObservation = serde_json::from_str(&embedded.observation_json)
+                .map_err(|error| {
                     format!("invalid timer observation for {}: {error}", embedded.id)
                 })?;
             let observed_s = median(&timer.times_s).map_err(|error| {
@@ -345,7 +334,7 @@ fn parse_observation(
             })
         }
         ObservationKind::Nvbandwidth => {
-            let parsed: NvBandwidthDocument = serde_json::from_str(embedded.observation_json)
+            let parsed: NvBandwidthDocument = serde_json::from_str(&embedded.observation_json)
                 .map_err(|error| {
                     format!(
                         "invalid NVBandwidth observation for {}: {error}",

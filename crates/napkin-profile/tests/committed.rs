@@ -7,7 +7,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use napkin_profile::committed::{load_prices, load_profiles};
+use napkin_profile::committed::{load_prices, load_profiles, load_validation_cases};
 
 type TestResult = Result<(), Box<dyn Error>>;
 type Break = fn(&Path) -> Result<(), Box<dyn Error>>;
@@ -247,6 +247,38 @@ fn broken_prices_are_rejected() -> TestResult {
             (
                 "price record \"aws-h100-1y\" repeats another AWS h100 record with the same terms",
                 |prices| replace(&prices.join("aws.json"), "\"1-year\"", "\"on-demand\""),
+            ),
+        ],
+    )
+}
+
+#[test]
+fn broken_validation_cases_are_rejected() -> TestResult {
+    assert_each_break_is_rejected(
+        "validation",
+        load_validation_cases,
+        &[
+            ("is missing required file", |validation| {
+                Ok(fs::remove_file(
+                    validation.join("h100-tiny-kernels/finding.md"),
+                )?)
+            }),
+            ("must declare observation.file as a string", |validation| {
+                replace(
+                    &validation.join("h100-tiny-kernels/case.json"),
+                    "\"file\": \"timer.json\"",
+                    "\"file\": 1",
+                )
+            }),
+            (
+                "declares invalid observation.file \"../h100-gemm-bf16/timer.json\"",
+                |validation| {
+                    replace(
+                        &validation.join("h100-tiny-kernels/case.json"),
+                        "\"file\": \"timer.json\"",
+                        "\"file\": \"../h100-gemm-bf16/timer.json\"",
+                    )
+                },
             ),
         ],
     )
