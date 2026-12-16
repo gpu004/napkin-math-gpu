@@ -119,6 +119,26 @@ fn broken_datasheets_are_rejected() -> TestResult {
             ("has nonpositive ceiling.hbm_gbps", |profiles| {
                 replace(&profiles.join("h100.json"), "3350", "0")
             }),
+            (
+                "profile \"h100\" has nonpositive ceiling.nvlink.both_directions_gbps",
+                |profiles| {
+                    replace(
+                        &profiles.join("h100.json"),
+                        "\"both_directions_gbps\": 900",
+                        "\"both_directions_gbps\": 0",
+                    )
+                },
+            ),
+            (
+                "unknown field `one_way_gbps`, expected `both_directions_gbps`",
+                |profiles| {
+                    replace(
+                        &profiles.join("h100.json"),
+                        "\"both_directions_gbps\": 900",
+                        "\"both_directions_gbps\": 900, \"one_way_gbps\": 450",
+                    )
+                },
+            ),
             ("has zero ceiling.network.gpus_per_node", |profiles| {
                 replace(
                     &profiles.join("h100.json"),
