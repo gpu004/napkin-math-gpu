@@ -191,20 +191,23 @@ pub fn round_sig(v: f64, sig: u32) -> f64 {
 #[must_use]
 pub fn fmt_sig(v: f64, sig: u32) -> String {
     let rounded = round_sig(v, sig);
+    if !rounded.is_finite() {
+        return format!("{rounded}");
+    }
     if rounded == 0.0 {
         return "0".to_owned();
     }
-    if rounded.fract() == 0.0 && rounded.abs() < 1e15 {
+    let decimal_places =
+        (f64::from(sig.saturating_sub(1)) - rounded.abs().log10().floor()).max(0.0);
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the decimal precision is bounded by the significant digit count and f64 range"
+    )]
+    let decimals = decimal_places as usize;
+    if rounded.fract() == 0.0 || decimals == 0 {
         format!("{rounded:.0}")
     } else {
-        let decimal_places =
-            (f64::from(sig.saturating_sub(1)) - rounded.abs().log10().floor()).max(0.0);
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "the decimal precision is bounded by the significant digit count and f64 range"
-        )]
-        let decimals = decimal_places as usize;
         format!("{rounded:.decimals$}")
             .trim_end_matches('0')
             .trim_end_matches('.')
@@ -386,6 +389,15 @@ mod tests {
         assert_eq!(fmt_count(900.0, 3), "900");
         assert_eq!(fmt_sig(0.016_666, 3), "0.0167");
         assert_eq!(fmt_sig(0.005_555, 3), "0.00556");
+    }
+
+    #[test]
+    fn fmt_sig_preserves_trailing_zeros_on_large_integers() {
+        assert_eq!(fmt_sig(1e15, 3), "1000000000000000");
+        assert_eq!(fmt_sig(4.6e15, 1), "5000000000000000");
+        assert_eq!(fmt_sig(1.23e16, 3), "12300000000000000");
+        assert_eq!(fmt_sig(-1e15, 2), "-1000000000000000");
+        assert_eq!(fmt_sig(1e18, 2), "1000000000000000000");
     }
 
     #[test]
