@@ -40,7 +40,7 @@ if [ -n "$unsafe_files" ]; then
   hit "unsafe outside crates/napkin-bench/src/cuda.rs:\n$unsafe_files" "move all CUDA FFI into cuda.rs"
 fi
 
-if grep -q 'cudarc' crates/napkin/Cargo.toml; then
+if grep -q 'cudarc' Cargo.toml; then
   hit "crates/napkin depends on cudarc" "the estimator crate must stay CUDA-free; profile JSON types are the shared contract"
 fi
 

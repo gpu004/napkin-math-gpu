@@ -7,7 +7,7 @@ use std::process::Command;
 
 #[test]
 fn readme_napkin_blocks_match_renderers() {
-    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))
+    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))
         .expect("README.md must exist at the repo root");
     let h100 = profile::find("h100").unwrap();
     let all = profile::builtin();
@@ -57,7 +57,7 @@ fn readme_napkin_blocks_match_renderers() {
 /// moves one of them; update the README sentence and this test together.
 #[test]
 fn readme_price_comparison_follows_from_records() -> Result<(), Box<dyn std::error::Error>> {
-    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))?;
+    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))?;
     let record = |id: &str| price::find(id).ok_or(format!("missing price record {id}"));
     let bf16_tflops = |gpu: &str| -> Result<f64, String> {
         profile::find(gpu)
@@ -128,7 +128,7 @@ fn readme_price_comparison_follows_from_records() -> Result<(), Box<dyn std::err
 
 #[test]
 fn readme_copy_sizes_match_h100_profile() -> Result<(), Box<dyn std::error::Error>> {
-    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))?;
+    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))?;
     let rates = profile::find("h100")
         .ok_or("missing h100 profile")?
         .rates(false);
@@ -150,9 +150,8 @@ fn readme_copy_sizes_match_h100_profile() -> Result<(), Box<dyn std::error::Erro
 
 #[test]
 fn validation_report_matches_cli_output() {
-    let expected =
-        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../VALIDATION.md"))
-            .expect("VALIDATION.md must exist at the repo root");
+    let expected = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/VALIDATION.md"))
+        .expect("VALIDATION.md must exist at the repo root");
     let output = Command::new(env!("CARGO_BIN_EXE_napkin"))
         .arg("validate")
         .output()
@@ -167,8 +166,7 @@ fn validation_report_matches_cli_output() {
 
 #[test]
 fn validation_estimate_examples_match_cli_output() -> Result<(), Box<dyn std::error::Error>> {
-    let report =
-        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../VALIDATION.md"))?;
+    let report = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/VALIDATION.md"))?;
     let lines = report.lines().collect::<Vec<_>>();
     let mut examples = 0;
     for (index, line) in lines.iter().enumerate() {
@@ -203,7 +201,7 @@ fn validation_estimate_examples_match_cli_output() -> Result<(), Box<dyn std::er
 
 #[test]
 fn readme_cost_examples_match_cli() {
-    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))
+    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))
         .expect("README.md must exist at the repo root");
     let mut in_text_block = false;
     let mut examples = 0;
@@ -262,7 +260,7 @@ fn eight_h100s(op: Collective, bytes: f64) -> Result<f64, String> {
 #[test]
 fn cross_machine_example_follows_from_curves_and_network() -> Result<(), Box<dyn std::error::Error>>
 {
-    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))?;
+    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))?;
     let network = profile::find("h100")
         .and_then(|h100| h100.ceiling.network.as_ref())
         .ok_or("h100 has no datasheet network")?;
@@ -337,7 +335,7 @@ fn cross_machine_example_follows_from_curves_and_network() -> Result<(), Box<dyn
 
 #[test]
 fn llm_recipe_follow_up_commands_have_example_markers() {
-    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))
+    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))
         .expect("README.md must exist at the repo root");
     let mut in_llm_example = false;
     for line in readme.lines().map(str::trim) {
@@ -378,7 +376,7 @@ fn readme_weight_loading_follows_from_cited_rates() -> Result<(), Box<dyn std::e
     const SSD: f64 = 5.4e9;
     const PCIE: f64 = 56e9;
     const ONE_CONNECTION: f64 = 100.0 * MIB;
-    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))?;
+    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))?;
     let h100 = profile::find("h100").ok_or("missing h100 profile")?;
     let h2d = h100
         .rates(false)
@@ -443,7 +441,7 @@ fn readme_weight_loading_follows_from_cited_rates() -> Result<(), Box<dyn std::e
 }
 
 fn problems() -> std::io::Result<String> {
-    std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../PROBLEMS.md"))
+    std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/PROBLEMS.md"))
 }
 
 fn same(value: f64, expected: f64) -> bool {

@@ -1,10 +1,65 @@
+[package]
+name = "napkin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "GPU performance estimates from measured bandwidth, compute, and communication costs"
+readme = "README.md"
+build = "crates/napkin/build.rs"
+include = [
+    "/crates/napkin/",
+    "/profiles/",
+    "/prices/",
+    "/validation/",
+    "/LICENSE",
+    "/README.md",
+    "/PROBLEMS.md",
+    "/VALIDATION.md",
+]
+
+[lib]
+path = "crates/napkin/src/lib.rs"
+
+[[bin]]
+name = "napkin"
+path = "crates/napkin/src/main.rs"
+
+[[test]]
+name = "cli"
+path = "crates/napkin/tests/cli.rs"
+
+[[test]]
+name = "readme"
+path = "crates/napkin/tests/readme.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+napkin-profile = { version = "0.1.0", path = "crates/napkin-profile" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+napkin-profile = { version = "0.1.0", path = "crates/napkin-profile" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+hegeltest = "0.52"
+serde_json = "1"
+
 [workspace]
 resolver = "3"
-members = ["crates/napkin", "crates/napkin-bench", "crates/napkin-profile"]
+members = ["crates/napkin-bench", "crates/napkin-profile"]
 
 [workspace.package]
+version = "0.1.0"
 edition = "2024"
 license = "MIT"
+repository = "https://github.com/gpu004/napkin-math-gpu"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

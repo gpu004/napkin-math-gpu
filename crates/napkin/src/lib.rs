@@ -194,7 +194,7 @@ mod tests {
 
     #[test]
     fn json_merge_preserves_each_measured_profile() -> Result<(), Box<dyn std::error::Error>> {
-        let profile_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../profiles");
+        let profile_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("profiles");
         let mut paths = std::fs::read_dir(profile_dir)?
             .filter_map(Result::ok)
             .map(|entry| entry.path())

@@ -1,0 +1,92 @@
+Seven surprising facts from GPU Napkin Math
+
+These use the repo's checked-in measurements and dated prices, not universal GPU guarantees.
+
+1. A B300's biggest advantage over a B200 may be capacity, not speed
+
+The measured HBM bandwidth is essentially identical: 6.4 TB/s on both. But the B300 holds 288 GB versus 180 GB, 60% more memory.
+
+At the repo's prices, it costs only 14% more per hour. That gives it about 41% more memory capacity per dollar, but no meaningful bandwidth advantage in this test.
+
+That matters when choosing between "my model doesn't fit" and "my model runs too slowly." Those are different problems.
+
+Sources:
+- GPU comparison: https://github.com/gpu004/napkin-math-gpu/blob/main/README.md#other-gpus
+- Dated prices: https://github.com/gpu004/napkin-math-gpu/blob/main/prices/modal.json
+
+2. Twice the memory bandwidth does not mean faster individual memory accesses
+
+The H100 streams about 3 TB/s; the B300 streams about 6.4 TB/s. Yet their measured dependent random reads both take about 350 ns.
+
+The newer GPU can move much more data concurrently without making one dependent access much faster. A pointer-chasing algorithm, where each read determines the next address, cannot exploit bandwidth like a large contiguous copy can.
+
+Sources:
+- H100 measurements: https://github.com/gpu004/napkin-math-gpu/blob/main/profiles/h100.measured.json
+- B300 measurements: https://github.com/gpu004/napkin-math-gpu/blob/main/profiles/b300.measured.json
+
+3. Making model weights 4x smaller can produce only a 2x decode speedup
+
+Here's a deduction from the repo's Llama-3-8B-shaped example.
+
+For batch 32 at a 2,048-token context:
+- 16-bit weights require 16 GB.
+- The 16-bit KV cache requires about 8.6 GB of reads per decode step.
+- Switching to 4-bit weights reduces weights to 4 GB, but leaves KV unchanged.
+
+The ideal bandwidth-limited speedup is therefore:
+
+    (16 + 8.6) / (4 + 8.6) = approximately 2x
+
+At longer contexts, it gets smaller still. This assumes ideal weight packing and ignores dequantization overhead.
+
+Source:
+- Batching decode arithmetic: https://github.com/gpu004/napkin-math-gpu/blob/main/PROBLEMS.md#6-batching-decode
+
+4. The same 40 MB upload can take 0.7 ms or 90 ms
+
+Upload it as one packed buffer, and bandwidth dominates. Upload it as 10,000 synchronous 4 KB copies, and each copy pays roughly 9 microseconds of fixed overhead:
+
+    10,000 x 9 microseconds = approximately 90 ms
+    40 MB / 54 GB/s = approximately 0.7 ms
+
+Packing the data is over 100x faster in this model, without changing the GPU or reducing the bytes.
+
+Source:
+- Tiny uploads problem: https://github.com/gpu004/napkin-math-gpu/blob/main/PROBLEMS.md#2-ten-thousand-tiny-uploads
+
+5. Eight GPUs can spend half their decode time communicating
+
+The repo's 70B-model example estimates 6.1 ms of device work across eight H100s. But 80 layers need 160 AllReduces, each measured at about 39 microseconds:
+
+    160 x 39 microseconds = approximately 6.2 ms of communication
+
+Total: about 12 ms, rather than 6 ms. That is roughly 4x faster than the hypothetical single-GPU estimate, not 8x.
+
+Small messages are latency-bound. Huge advertised NVLink bandwidth does not remove the per-call wait.
+
+Source:
+- Tensor-parallel example: https://github.com/gpu004/napkin-math-gpu/blob/main/README.md#tensor-parallelism-device-work-plus-communication
+
+6. Batching can make generation 20x cheaper while increasing each step's latency
+
+The 8B-model teaching example estimates:
+- Batch 1: 180 tokens/s, with a 5.4 ms step.
+- Batch 32: 3,900 tokens/s, with an 8.2 ms step.
+
+Each step is slower, but produces 32 tokens while sharing one weight read. At the repo's H100 price, the idealized cost falls from roughly $6 to $0.28 per million generated tokens.
+
+These are bandwidth estimates assuming full utilization, not measured serving results.
+
+Sources:
+- Batching decode: https://github.com/gpu004/napkin-math-gpu/blob/main/PROBLEMS.md#6-batching-decode
+- Token costs: https://github.com/gpu004/napkin-math-gpu/blob/main/PROBLEMS.md#7-dollars-per-million-tokens
+
+7. A short benchmark can accidentally measure temporary boost performance
+
+The repo found that short GEMM rounds caught high initial clocks before the power cap reduced them. Early and later rounds differed by 15-26% on H100 and B300.
+
+Its benchmark now warms up for a second before timing longer rounds. The lesson is practical: measure the sustained operating state your workload will actually use, especially for long training or prefill runs.
+
+Sources:
+- Benchmark methodology: https://github.com/gpu004/napkin-math-gpu/blob/main/README.md#benchmarks
+- Benchmark spread investigation: https://github.com/gpu004/napkin-math-gpu/issues/5

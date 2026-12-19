@@ -88,7 +88,7 @@ fn main() -> ExitCode {
 
 fn run() -> Result<(), String> {
     let manifest_dir = env::var("CARGO_MANIFEST_DIR").map_err(|e| e.to_string())?;
-    let profiles_dir = Path::new(&manifest_dir).join("../../profiles");
+    let profiles_dir = Path::new(&manifest_dir).join("profiles");
     println!("cargo:rerun-if-changed={}", profiles_dir.display());
     let nvbandwidth_dir = profiles_dir.join("nvbandwidth");
     println!("cargo:rerun-if-changed={}", nvbandwidth_dir.display());
@@ -120,13 +120,13 @@ fn run() -> Result<(), String> {
     let output = Path::new(&out_dir).join("profiles.rs");
     fs::write(&output, generated)
         .map_err(|error| format!("cannot write {}: {error}", output.display()))?;
-    let prices_dir = Path::new(&manifest_dir).join("../../prices");
+    let prices_dir = Path::new(&manifest_dir).join("prices");
     println!("cargo:rerun-if-changed={}", prices_dir.display());
     let prices = load_prices(&prices_dir)?;
     let output = Path::new(&out_dir).join("prices.rs");
     fs::write(&output, emit_prices(&prices)?)
         .map_err(|error| format!("cannot write {}: {error}", output.display()))?;
-    let validation_dir = Path::new(&manifest_dir).join("../../validation");
+    let validation_dir = Path::new(&manifest_dir).join("validation");
     println!("cargo:rerun-if-changed={}", validation_dir.display());
     let validation_cases = load_validation_cases(&validation_dir)?;
     let output = Path::new(&out_dir).join("validation.rs");
@@ -222,7 +222,7 @@ fn emit_validation_cases(cases: &[ValidationCasePaths]) -> String {
     for case in cases {
         let _ = writeln!(
             generated,
-            "    EmbeddedCase {{ id: {:?}, case_json: include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/../../validation/{}/case.json\")), run_json: include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/../../validation/{}/run.json\")), observation_json: include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/../../validation/{}/{}\")), finding: include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/../../validation/{}/finding.md\")), source_files: &{:?} }},",
+            "    EmbeddedCase {{ id: {:?}, case_json: include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/validation/{}/case.json\")), run_json: include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/validation/{}/run.json\")), observation_json: include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/validation/{}/{}\")), finding: include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/validation/{}/finding.md\")), source_files: &{:?} }},",
             case.id, case.id, case.id, case.id, case.observation_file, case.id, case.source_files
         );
     }

@@ -203,13 +203,11 @@ pub fn estimate(query: &Query<'_>) -> Result<CollectiveEstimate<'static>, String
 mod tests {
     use super::*;
 
-    const RUN: &str = include_str!("../../napkin-profile/fixtures/nccl-tests/h100x2/run.json");
-    const REDUCE: &str =
-        include_str!("../../napkin-profile/fixtures/nccl-tests/h100x2/all_reduce_perf.json");
-    const GATHER: &str =
-        include_str!("../../napkin-profile/fixtures/nccl-tests/h100x2/all_gather_perf.json");
+    const RUN: &str = include_str!("../../../profiles/nccl-tests/h100x2/run.json");
+    const REDUCE: &str = include_str!("../../../profiles/nccl-tests/h100x2/all_reduce_perf.json");
+    const GATHER: &str = include_str!("../../../profiles/nccl-tests/h100x2/all_gather_perf.json");
     const SCATTER: &str =
-        include_str!("../../napkin-profile/fixtures/nccl-tests/h100x2/reduce_scatter_perf.json");
+        include_str!("../../../profiles/nccl-tests/h100x2/reduce_scatter_perf.json");
 
     fn evidence() -> Result<CollectiveEvidence, String> {
         napkin_profile::collective::parse_evidence(

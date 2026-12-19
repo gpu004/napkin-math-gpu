@@ -644,8 +644,8 @@ fn readme_checks_every_path() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn repo_markdown_blocks_are_current() {
-    let readme = concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md");
-    let problems = concat!(env!("CARGO_MANIFEST_DIR"), "/../../PROBLEMS.md");
+    let readme = concat!(env!("CARGO_MANIFEST_DIR"), "/README.md");
+    let problems = concat!(env!("CARGO_MANIFEST_DIR"), "/PROBLEMS.md");
     let (_, stderr, code) = napkin(&["readme", "--check", readme, problems]);
     assert_eq!(code, 0, "{stderr}");
 }
