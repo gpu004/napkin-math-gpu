@@ -18,5 +18,10 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [dev-dependencies]
+divan = { version = "6", package = "codspeed-divan-compat" }
 hegeltest = "0.52"
 serde_json = "1"
+
+[[bench]]
+name = "napkin"
+harness = false
