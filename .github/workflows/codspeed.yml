@@ -1,0 +1,31 @@
+# Runs crates/napkin/benches/commands.rs under CodSpeed. Pushes to main record
+# the baseline; each pull request gets a report comment and a check comparing
+# its benchmarks with that baseline. Simulation mode counts CPU instructions
+# rather than timing, so ubuntu-latest's noisy neighbours do not move results.
+name: CodSpeed
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Records a baseline without waiting for the next push to main.
+  workflow_dispatch:
+
+jobs:
+  benchmarks:
+    runs-on: ubuntu-latest
+    # CodSpeed authenticates the upload with the OIDC token GitHub issues to
+    # this job, so the repository needs no CODSPEED_TOKEN secret.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-codspeed --locked --version 6.2.0
+      - run: cargo codspeed build -p napkin
+      - uses: CodSpeedHQ/action@v5
+        with:
+          mode: simulation
+          run: cargo codspeed run -p napkin
