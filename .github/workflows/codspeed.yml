@@ -28,7 +28,9 @@ jobs:
       - name: Build the benchmarks
         run: cargo codspeed build -p napkin -m simulation
       - name: Run the benchmarks
-        uses: CodSpeedHQ/action@v5
+        # Pinned to a commit because this job can request an OIDC token, and a
+        # tag such as v5 can be moved to different code.
+        uses: CodSpeedHQ/action@01e9a8a1ba73bc29137fe35fcee980e6c565fe16 # v5.8.3
         with:
           mode: simulation
           run: cargo codspeed run -p napkin
