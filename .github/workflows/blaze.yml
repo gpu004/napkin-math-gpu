@@ -1,0 +1,46 @@
+# Runs Blaze (https://github.com/indexable-inc/blaze), an alternative Rust
+# checker, on GitHub's machines. This is an experiment, not a merge gate:
+# ci.yml's `check` decides whether code passes.
+#
+# Expect a red run with Blaze 0.20261202.1 even when the code is fine. It refuses
+# to run the cargo build inside the `hegeltest` build script, and it cannot parse
+# the serde derives of `TestRow` and `PcieLink`. Read the log for other errors.
+name: Blaze check
+on:
+  workflow_dispatch:
+  # Manual runs only work once this file is on main. This lets an edit to the
+  # workflow be tried on a branch first.
+  push:
+    branches: ["agents/**"]
+    paths: [.github/workflows/blaze.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  blaze:
+    # Blaze 0.20261202.1 has no Linux x86-64 build, so `ubuntu-latest` cannot
+    # install it.
+    runs-on: ubuntu-24.04-arm
+    # A local check once hung for over an hour in Blaze's type checker, so cap
+    # the run instead of using up the 6-hour job limit.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # Blaze runs build scripts in a sandbox made from unprivileged user
+      # namespaces, which Ubuntu 24.04 restricts by default.
+      - name: Allow the sandbox Blaze uses for build scripts
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Install Blaze
+        # Naming bash turns on `pipefail`, so a failed download fails this step.
+        shell: bash
+        run: curl -fsSL https://ix.dev/blaze | sh -s -- --version 0.20261202.1
+      # Blaze refuses build scripts and proc macros that contain `unsafe` unless
+      # their package is named here.
+      - name: Check the workspace
+        run: |
+          ~/.blaze/bin/blaze check --status-every 60 \
+            --allow-unsafe-script=serde_derive --allow-unsafe-script=clap_derive \
+            --allow-unsafe-script=thiserror-impl --allow-unsafe-script=darling_macro \
+            --allow-unsafe-script=zerocopy-derive --allow-unsafe-script=wrapcenum-derive \
+            --allow-unsafe-script=hegeltest-macros --allow-unsafe-script=napkin
