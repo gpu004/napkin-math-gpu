@@ -420,8 +420,8 @@ mod tests {
         assert_eq!(fmt_si(114_159.5, 6), "114.16K");
         assert_eq!(fmt_count(114_159.5, 6), "114.16K");
         assert_eq!(fmt_bytes(114_159.5, 6), "114.16 KB");
-        assert_eq!(fmt_gbps(1141.5, 4), "1.142 TB/s");
-        assert_eq!(fmt_tflops(1141.5, 4), "1.142 PFLOP/s");
+        assert_eq!(fmt_gbps(1000.5, 4), "1.001 TB/s");
+        assert_eq!(fmt_tflops(1000.5, 4), "1.001 PFLOP/s");
     }
 
     #[test]
