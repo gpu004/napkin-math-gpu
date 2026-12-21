@@ -1,5 +1,7 @@
 # GPU Napkin Math
 
+[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/gpu004/napkin-math-gpu?utm_source=badge)
+
 The goal of this project is to collect numbers and techniques to quickly
 estimate GPU workload performance from first principles — how long does it
 take to read 1 GB from HBM on an H100? By composing them you should be able to
@@ -958,6 +960,17 @@ otherwise it labels the estimate as unmatched and uses the separate 8192³
 cuBLAS `GemmEx` peak. Napkin does not interpolate between shapes.
 `--tflops` supplies an explicit positive, finite decimal TFLOP/s rate and
 cannot be combined with `--gemm`. `--gemm` cannot be combined with `--ceiling`.
+
+The CLI's own CPU cost (parsing the embedded profiles, the estimators, and
+the generated tables) has benchmarks in `crates/napkin/benches/`. They do not
+touch a GPU and do not feed any number in this README.
+[CodSpeed](https://codspeed.io) runs them on every pull request; to run them
+locally:
+
+```sh
+cargo install cargo-codspeed --locked
+cargo codspeed build -p napkin && cargo codspeed run -p napkin
+```
 
 ## Benchmarks
 
