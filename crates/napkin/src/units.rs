@@ -173,7 +173,7 @@ pub fn fmt_count(value: f64, sig: u32) -> String {
     } else {
         return fmt_sig(value, sig);
     };
-    format!("{}{suffix}", fmt_sig(value / scale, sig))
+    format!("{}{suffix}", fmt_decimal_scaled(value, scale, sig))
 }
 
 /// Rounds `v` to `sig` significant digits.
@@ -215,6 +215,19 @@ pub fn fmt_sig(v: f64, sig: u32) -> String {
     }
 }
 
+/// Formats `v / scale` at `sig` significant digits, where `scale` is a power
+/// of ten such as the 1e3 behind "K".
+///
+/// It rounds `v` before dividing. Dividing first can move a tie: 114159.5
+/// rounds to 114160 at six digits, but 114159.5 / 1e3 is the f64 just below
+/// 114.1595, which rounds down to 114.159. A value already rounded to `sig`
+/// digits stays clear of a tie after the division, so rounding it again
+/// changes nothing. Binary prefixes do not need this: dividing by a power of
+/// two is exact.
+fn fmt_decimal_scaled(v: f64, scale: f64, sig: u32) -> String {
+    fmt_sig(round_sig(v, sig) / scale, sig)
+}
+
 /// Formats a quantity with an SI prefix and `sig` significant digits.
 #[must_use]
 pub fn fmt_si(v: f64, sig: u32) -> String {
@@ -234,7 +247,7 @@ pub fn fmt_si(v: f64, sig: u32) -> String {
     } else {
         (1.0, "")
     };
-    format!("{}{prefix}", fmt_sig(v / divisor, sig))
+    format!("{}{prefix}", fmt_decimal_scaled(v, divisor, sig))
 }
 
 /// Formats a duration in seconds as ns/μs/ms/s at `sig` significant digits.
@@ -262,14 +275,14 @@ pub fn fmt_bytes(bytes: f64, sig: u32) -> String {
         .into_iter()
         .find(|(scale, _)| bytes.abs() >= *scale)
         .unwrap_or((1.0, "B"));
-    format!("{} {unit}", fmt_sig(bytes / scale, sig))
+    format!("{} {unit}", fmt_decimal_scaled(bytes, scale, sig))
 }
 
 /// Formats a GB/s rate, promoting to TB/s above 1,000.
 #[must_use]
 pub fn fmt_gbps(gbps: f64, sig: u32) -> String {
     if gbps.abs() >= 1000.0 {
-        format!("{} TB/s", fmt_sig(gbps / 1000.0, sig))
+        format!("{} TB/s", fmt_decimal_scaled(gbps, 1000.0, sig))
     } else {
         format!("{} GB/s", fmt_sig(gbps, sig))
     }
@@ -279,7 +292,7 @@ pub fn fmt_gbps(gbps: f64, sig: u32) -> String {
 #[must_use]
 pub fn fmt_tflops(tflops: f64, sig: u32) -> String {
     if tflops.abs() >= 1000.0 {
-        format!("{} PFLOP/s", fmt_sig(tflops / 1000.0, sig))
+        format!("{} PFLOP/s", fmt_decimal_scaled(tflops, 1000.0, sig))
     } else {
         format!("{} TFLOP/s", fmt_sig(tflops, sig))
     }
@@ -398,6 +411,17 @@ mod tests {
         assert_eq!(fmt_sig(1.23e16, 3), "12300000000000000");
         assert_eq!(fmt_sig(-1e15, 2), "-1000000000000000");
         assert_eq!(fmt_sig(1e18, 2), "1000000000000000000");
+    }
+
+    // 114159.5 is a tie at six digits and rounds up to 114160. Divided by
+    // 1e3 first, it becomes the f64 just below 114.1595, which rounds down.
+    #[test]
+    fn decimal_prefixes_round_ties_like_the_unscaled_value() {
+        assert_eq!(fmt_si(114_159.5, 6), "114.16K");
+        assert_eq!(fmt_count(114_159.5, 6), "114.16K");
+        assert_eq!(fmt_bytes(114_159.5, 6), "114.16 KB");
+        assert_eq!(fmt_gbps(1000.5, 4), "1.001 TB/s");
+        assert_eq!(fmt_tflops(1000.5, 4), "1.001 PFLOP/s");
     }
 
     #[test]
