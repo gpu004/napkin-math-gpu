@@ -1,4 +1,9 @@
 target/
+.venv/
 __pycache__/
 *.py[cod]
 .env
+.DS_Store
+.ruff_cache/
+.blaze/
+.cursor/hooks/state/

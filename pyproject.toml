@@ -8,6 +8,7 @@ dev = ["prek==0.5.5"]
 
 [tool.uv]
 package = false
+exclude-newer = "2026-12-20T00:00:00Z"
 
 [tool.ruff]
 line-length = 100
