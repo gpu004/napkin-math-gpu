@@ -21,9 +21,9 @@ use cudarc::driver::sys as dsys;
 use cudarc::nvrtc::compile_ptx;
 use half::{bf16, f16};
 use napkin_profile::{Dtype, GemmAlgo, GemmCheck, GemmShape, GemmShapeSuite};
-use napkin_profile::{HarnessCommit, Measured, RoundState, RunMode, tflops};
+use napkin_profile::{HarnessCommit, Measured, RunMode, tflops};
 
-use crate::gpu_state::{Monitor, Window, round_states};
+use crate::gpu_state::{GemmState, Monitor, Window};
 
 /// Anything the harness can fail with.
 #[derive(Debug)]
@@ -923,7 +923,7 @@ fn measure_gemm_shape(
     shape: &GemmShapeCase,
     spec: &GemmSpec,
     cfg: &Config,
-) -> Result<(GemmShape, Vec<f64>, Vec<RoundState>), BenchError> {
+) -> Result<(GemmShape, Vec<f64>, GemmState), BenchError> {
     let mut buffers = GemmShapeBuffers::new(stream, shape, spec)?;
     let desc = LtMatmulDesc::new()?;
     let preference = LtPreference::new(GEMM_SHAPE_WORKSPACE_BYTES)?;
@@ -993,7 +993,7 @@ fn measure_gemm_shape(
         ),
         check: measured_check,
     };
-    Ok((result, rounds, round_states(&polls, &windows)))
+    Ok((result, rounds, GemmState::new(&polls, &windows)))
 }
 
 fn peer_supported(a: &Arc<CudaContext>, b: &Arc<CudaContext>) -> Result<bool, BenchError> {
@@ -1572,7 +1572,7 @@ pub(crate) fn run(
             .map_err(BenchError)?;
         let (gemm_samples, windows): (Vec<f64>, Vec<Window>) = gemm_rounds?.into_iter().unzip();
         let key = format!("gemm_{}", spec.dtype);
-        gemm_states.insert(key.clone(), round_states(&polls, &windows));
+        gemm_states.insert(key.clone(), GemmState::new(&polls, &windows));
         let ms = record(&key, &gemm_samples);
         let flops = 2.0 * (n as f64).powi(3);
         let peak_tflops = tflops(flops, ms);

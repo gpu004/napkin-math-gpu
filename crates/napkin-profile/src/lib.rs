@@ -688,7 +688,9 @@ impl Measured {
 pub struct GpuState {
     /// NVML and wrapper versions, e.g. `"NVML 12.580.95.05 via nvml-wrapper 0.13"`.
     pub source: String,
-    /// Target time between NVML polls while a round runs.
+    /// Median time between the NVML polls taken during the timed rounds. Runs
+    /// up to 2026-11-05 stored the 5 ms sleep between polls instead, although
+    /// each poll also waits 4 to 35 ms for the energy counter.
     pub poll_interval_ms: f64,
     pub max_sm_clock_mhz: u32,
     pub max_mem_clock_mhz: u32,
@@ -702,24 +704,25 @@ pub struct GpuState {
     pub round_ms: f64,
     /// One entry per timed round, keyed and ordered like `samples_ms`.
     pub rounds: BTreeMap<String, Vec<RoundState>>,
+    /// Average board power over all the back-to-back rounds of a GEMM, keyed
+    /// like `rounds`. The energy counter moves only about every 100 ms and a
+    /// poll sees that up to tens of milliseconds late, so one 200 ms round is
+    /// too short to divide by. A GEMM is absent when its rounds were too short.
+    #[serde(default)]
+    pub power_w: BTreeMap<String, f64>,
 }
 
 /// What NVML reported while one timed round ran.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RoundState {
-    /// NVML polls that landed inside the round; the spans are None and
-    /// `power_w` is None when a round was too short to catch any.
+    /// NVML polls that landed inside the round; the spans are None when a
+    /// round was too short to catch any.
     pub polls: u32,
     /// Host wall-clock length of the timed round, so a reader can check that
     /// the round came close to `GpuState::round_ms`.
     pub wall_ms: f64,
     pub sm_clock_mhz: Option<Span>,
     pub mem_clock_mhz: Option<Span>,
-    /// Energy-counter delta over the round divided by the time it covers.
-    /// NVML's power reading is a one-second average on recent GPUs, so it
-    /// would smear neighbouring rounds together. None when the counter
-    /// ticked fewer than two times inside the round.
-    pub power_w: Option<f64>,
     pub temperature_c: Option<Span>,
     /// How many polls saw each clock-limit reason, in NVML's names
     /// lowercased, e.g. `{"sw_power_cap": 40}`. Empty when clocks were never
@@ -833,6 +836,7 @@ mod tests {
             warmup_ms: 100.0,
             round_ms: 100.0,
             rounds: BTreeMap::new(),
+            power_w: BTreeMap::new(),
         }
     }
 

@@ -720,8 +720,7 @@ fn gpu_state_table(out: &mut String, state: &GpuState) {
                 spans.iter().map(|span| span.max).reduce(f64::max),
             )
         };
-        let mut power: Vec<f64> = rounds.iter().filter_map(|round| round.power_w).collect();
-        power.sort_by(f64::total_cmp);
+        let power = state.power_w.get(&format!("gemm_{dtype}"));
         let polls: u32 = rounds.iter().map(|round| round.polls).sum();
         let mut reasons = BTreeMap::new();
         for round in rounds {
@@ -745,10 +744,7 @@ fn gpu_state_table(out: &mut String, state: &GpuState) {
                 &dtype.to_string(),
                 &with_unit(&lows_highs(|round| round.sm_clock_mhz), "MHz"),
                 &with_unit(&lows_highs(|round| round.mem_clock_mhz), "MHz"),
-                &with_unit(
-                    &median(&power).map_or_else(String::new, |w| format!("{w:.0}")),
-                    "W",
-                ),
+                &with_unit(&power.map_or_else(String::new, |w| format!("{w:.0}")), "W"),
                 &with_unit(&lows_highs(|round| round.temperature_c), "°C"),
                 if limits.is_empty() { "none" } else { &limits },
             ],
@@ -756,11 +752,10 @@ fn gpu_state_table(out: &mut String, state: &GpuState) {
     }
     let _ = write!(
         out,
-        "\nRead through {} every {} ms on the GPU that ran the GEMMs, during the timed rounds \
-         only. Board limits: {:.0} W, SM clock {} MHz, memory clock {} MHz. Power is the median \
-         round's energy-counter change between its first and last counter update; the counter \
-         updates only a few times per round, so a single round in `gpu_state` can read above the \
-         board limit. Clock limits give the share of polls that reported each \
+        "\nRead through {} about every {} ms on the GPU that ran the GEMMs, during the timed rounds \
+         only. Board limits: {:.0} W, SM clock {} MHz, memory clock {} MHz. Power is the \
+         energy counter's change over all of a GEMM's rounds, divided by the time between its \
+         first and last update in them. Clock limits give the share of polls that reported each \
          NVML clock-limit reason.\n",
         state.source,
         fmt_sig(state.poll_interval_ms, 2),
@@ -777,15 +772,6 @@ fn fmt_range(low: Option<f64>, high: Option<f64>) -> String {
         }
         (Some(value), _) | (None, Some(value)) => format!("{value:.0}"),
         (None, None) => String::new(),
-    }
-}
-
-fn median(sorted: &[f64]) -> Option<f64> {
-    let mid = sorted.len() / 2;
-    match sorted.len() {
-        0 => None,
-        n if n % 2 == 1 => sorted.get(mid).copied(),
-        _ => Some((sorted.get(mid - 1)? + sorted.get(mid)?) / 2.0),
     }
 }
 
@@ -1360,7 +1346,7 @@ mod tests {
 
     #[test]
     fn renders_gpu_state_per_gemm_dtype() {
-        let round = |sm: f64, power: f64, capped: u32| RoundState {
+        let round = |sm: f64, capped: u32| RoundState {
             polls: 4,
             wall_ms: 200.0,
             sm_clock_mhz: Some(Span {
@@ -1373,7 +1359,6 @@ mod tests {
                 median: 2619.0,
                 max: 2619.0,
             }),
-            power_w: Some(power),
             temperature_c: None,
             clock_limit_reasons: BTreeMap::from([("sw_power_cap".to_owned(), capped)]),
         };
@@ -1387,8 +1372,9 @@ mod tests {
             round_ms: 200.0,
             rounds: BTreeMap::from([(
                 "gemm_fp16".to_owned(),
-                vec![round(1980.0, 650.0, 0), round(1590.0, 699.6, 4)],
+                vec![round(1980.0, 0), round(1590.0, 4)],
             )]),
+            power_w: BTreeMap::from([("gemm_fp16".to_owned(), 675.4)]),
         };
         let table = numbers(&h100_with(&[], Some(state)), false).unwrap();
         assert!(

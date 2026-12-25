@@ -15,7 +15,11 @@ use nvml_wrapper::{Device, Nvml};
 
 use crate::stats::median;
 
-const POLL_INTERVAL: Duration = Duration::from_millis(5);
+const SLEEP_BETWEEN_POLLS: Duration = Duration::from_millis(5);
+
+/// On an H100 the energy counter moves about every 100 ms and a poll sees that
+/// up to 50 ms late. Over 700 ms such a delay changes the power by at most 7%.
+const SHORTEST_POWER_SPAN: Duration = Duration::from_millis(700);
 
 /// One NVML reading.
 #[derive(Clone, Copy, Debug)]
@@ -83,7 +87,7 @@ impl Monitor {
     }
 
     /// Runs `work` on the calling thread, which owns the CUDA context, while a
-    /// second thread polls NVML every `POLL_INTERVAL`.
+    /// second thread polls NVML with `SLEEP_BETWEEN_POLLS` in between.
     pub(crate) fn watch<T>(&self, work: impl FnOnce() -> T) -> Result<(T, Vec<Poll>), String> {
         let device = self.device()?;
         let stop = AtomicBool::new(false);
@@ -92,7 +96,7 @@ impl Monitor {
                 let mut polls = Vec::new();
                 while !stop.load(Ordering::Relaxed) {
                     polls.push(Poll::read(&device)?);
-                    thread::sleep(POLL_INTERVAL);
+                    thread::sleep(SLEEP_BETWEEN_POLLS);
                 }
                 polls.push(Poll::read(&device)?);
                 Ok::<_, String>(polls)
@@ -106,13 +110,13 @@ impl Monitor {
         })
     }
 
-    /// Board-level facts plus one `RoundState` per window, keyed like
+    /// Board-level facts plus what was seen during each GEMM, keyed like
     /// `Measured::samples_ms`.
     pub(crate) fn state(
         &self,
         warmup: Duration,
         round: Duration,
-        rounds: BTreeMap<String, Vec<RoundState>>,
+        gemms: BTreeMap<String, GemmState>,
     ) -> Result<GpuState, String> {
         let device = self.device()?;
         let nvml = |what: &str, e: nvml_wrapper::error::NvmlError| format!("NVML {what}: {e}");
@@ -120,9 +124,22 @@ impl Monitor {
             .nvml
             .sys_nvml_version()
             .map_err(|e| nvml("version", e))?;
+        let mut poll_gaps_ms = Vec::new();
+        let mut rounds = BTreeMap::new();
+        let mut power_w = BTreeMap::new();
+        for (key, gemm) in gemms {
+            poll_gaps_ms.extend(gemm.poll_gaps_ms);
+            if let Some(watts) = gemm.power_w {
+                power_w.insert(key.clone(), watts);
+            }
+            rounds.insert(key, gemm.rounds);
+        }
+        if poll_gaps_ms.is_empty() {
+            return Err("NVML was polled fewer than twice during every GEMM".to_owned());
+        }
         Ok(GpuState {
             source: format!("NVML {version} via nvml-wrapper 0.13"),
-            poll_interval_ms: POLL_INTERVAL.as_secs_f64() * 1e3,
+            poll_interval_ms: median(&mut poll_gaps_ms),
             max_sm_clock_mhz: device
                 .max_clock_info(Clock::SM)
                 .map_err(|e| nvml("max SM clock", e))?,
@@ -137,50 +154,75 @@ impl Monitor {
             warmup_ms: warmup.as_secs_f64() * 1e3,
             round_ms: round.as_secs_f64() * 1e3,
             rounds,
+            power_w,
         })
     }
 }
 
-/// Summarizes the polls that fall inside each window.
-pub(crate) fn round_states(polls: &[Poll], windows: &[Window]) -> Vec<RoundState> {
-    windows
-        .iter()
-        .map(|w| {
-            let inside: Vec<&Poll> = polls
+/// What NVML reported during the back-to-back timed rounds of one GEMM.
+#[derive(Debug)]
+pub(crate) struct GemmState {
+    rounds: Vec<RoundState>,
+    power_w: Option<f64>,
+    poll_gaps_ms: Vec<f64>,
+}
+
+impl GemmState {
+    /// Summarizes the polls that fall inside the rounds. `windows` are in the
+    /// order the rounds ran.
+    pub(crate) fn new(polls: &[Poll], windows: &[Window]) -> Self {
+        let during_rounds: Vec<&Poll> = match (windows.first(), windows.last()) {
+            (Some(first), Some(last)) => polls_between(polls, first.start, last.end),
+            _ => Vec::new(),
+        };
+        Self {
+            rounds: windows
                 .iter()
-                .filter(|p| p.at >= w.start && p.at <= w.end)
-                .collect();
-            let power_w = average_power(&inside);
-            let mut clock_limit_reasons = BTreeMap::new();
-            for p in &inside {
-                for (name, _) in p.reasons.iter_names() {
-                    *clock_limit_reasons
-                        .entry(name.to_lowercase())
-                        .or_insert(0_u32) += 1;
-                }
-            }
-            RoundState {
-                polls: u32::try_from(inside.len()).unwrap_or(u32::MAX),
-                wall_ms: (w.end - w.start).as_secs_f64() * 1e3,
-                sm_clock_mhz: span(inside.iter().map(|p| f64::from(p.sm_mhz))),
-                mem_clock_mhz: span(inside.iter().map(|p| f64::from(p.mem_mhz))),
-                power_w,
-                temperature_c: span(inside.iter().map(|p| f64::from(p.temperature_c))),
-                clock_limit_reasons,
-            }
-        })
+                .map(|window| round_state(polls, window))
+                .collect(),
+            power_w: average_power(&during_rounds),
+            poll_gaps_ms: during_rounds
+                .windows(2)
+                .map(|pair| (pair[1].at - pair[0].at).as_secs_f64() * 1e3)
+                .collect(),
+        }
+    }
+}
+
+fn polls_between(polls: &[Poll], start: Instant, end: Instant) -> Vec<&Poll> {
+    polls
+        .iter()
+        .filter(|poll| poll.at >= start && poll.at <= end)
         .collect()
 }
 
-/// Average power over a round from NVML's energy counter. The counter only
-/// ticks every few tens of milliseconds on an H100, so two polls 5 ms apart
-/// often read the same value and a naive delta would claim 0 W, or a huge
-/// wattage when one tick lands between them. Measuring from the first poll
-/// that saw a new value to the last one spans whole ticks only. None when the
-/// counter ticked fewer than two times inside the round.
+fn round_state(polls: &[Poll], window: &Window) -> RoundState {
+    let inside = polls_between(polls, window.start, window.end);
+    let mut clock_limit_reasons = BTreeMap::new();
+    for p in &inside {
+        for (name, _) in p.reasons.iter_names() {
+            *clock_limit_reasons
+                .entry(name.to_lowercase())
+                .or_insert(0_u32) += 1;
+        }
+    }
+    RoundState {
+        polls: u32::try_from(inside.len()).unwrap_or(u32::MAX),
+        wall_ms: (window.end - window.start).as_secs_f64() * 1e3,
+        sm_clock_mhz: span(inside.iter().map(|p| f64::from(p.sm_mhz))),
+        mem_clock_mhz: span(inside.iter().map(|p| f64::from(p.mem_mhz))),
+        temperature_c: span(inside.iter().map(|p| f64::from(p.temperature_c))),
+        clock_limit_reasons,
+    }
+}
+
+/// Average power from NVML's energy counter, between the first and the last
+/// poll that saw it move, so that it spans whole counter updates only. None
+/// when those polls are closer together than `SHORTEST_POWER_SPAN`, as in a
+/// `--quick` run.
 #[expect(
     clippy::cast_precision_loss,
-    reason = "one round's energy delta in millijoules is far below 2^52"
+    reason = "the energy delta of a few seconds in millijoules is far below 2^52"
 )]
 fn average_power(polls: &[&Poll]) -> Option<f64> {
     let ticks: Vec<&Poll> = polls
@@ -189,9 +231,9 @@ fn average_power(polls: &[&Poll]) -> Option<f64> {
         .map(|pair| pair[1])
         .collect();
     let (first, last) = (ticks.first()?, ticks.last()?);
-    (last.at > first.at && last.energy_mj > first.energy_mj).then(|| {
-        (last.energy_mj - first.energy_mj) as f64 / 1e3 / (last.at - first.at).as_secs_f64()
-    })
+    let elapsed = last.at - first.at;
+    (elapsed >= SHORTEST_POWER_SPAN && last.energy_mj > first.energy_mj)
+        .then(|| (last.energy_mj - first.energy_mj) as f64 / 1e3 / elapsed.as_secs_f64())
 }
 
 fn span(values: impl Iterator<Item = f64>) -> Option<Span> {
@@ -203,4 +245,66 @@ fn span(values: impl Iterator<Item = f64>) -> Option<Span> {
         median: median(&mut values),
         max,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const COUNTER_UPDATE_MS: u64 = 100;
+    const LOAD_W: u64 = 660;
+
+    fn polls_of_a_steady_load(
+        polled_at_ms: impl Iterator<Item = u64>,
+        start: Instant,
+    ) -> Vec<Poll> {
+        polled_at_ms
+            .map(|ms| Poll {
+                at: start + Duration::from_millis(ms),
+                sm_mhz: 1500,
+                mem_mhz: 2619,
+                temperature_c: 60,
+                energy_mj: ms / COUNTER_UPDATE_MS * COUNTER_UPDATE_MS * LOAD_W,
+                reasons: ThrottleReasons::SW_POWER_CAP,
+            })
+            .collect()
+    }
+
+    fn back_to_back_rounds(start: Instant, count: u64, round_ms: u64) -> Vec<Window> {
+        (0..count)
+            .map(|index| Window {
+                start: start + Duration::from_millis(index * round_ms),
+                end: start + Duration::from_millis((index + 1) * round_ms),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn power_of_a_steady_load_survives_a_slow_counter_and_late_polls() {
+        let start = Instant::now();
+        for gap_ms in [9, 13, 25, 35] {
+            let polls = polls_of_a_steady_load((0..1500).step_by(gap_ms), start);
+            let state = GemmState::new(&polls, &back_to_back_rounds(start, 7, 200));
+            let power = state.power_w.expect("1.4 s holds many counter updates");
+            let error = power / 660.0 - 1.0;
+            assert!(error.abs() < 0.05, "{gap_ms} ms polls read {power} W");
+        }
+    }
+
+    #[test]
+    fn rounds_too_short_for_the_counter_report_no_power() {
+        let start = Instant::now();
+        let polls = polls_of_a_steady_load((0..200).step_by(13), start);
+        let state = GemmState::new(&polls, &back_to_back_rounds(start, 7, 20));
+        assert_eq!(state.power_w, None);
+        assert_eq!(state.rounds.len(), 7);
+    }
+
+    #[test]
+    fn poll_gaps_are_the_ones_that_happened_during_the_rounds() {
+        let start = Instant::now();
+        let polls = polls_of_a_steady_load((0..1500).step_by(13), start);
+        let mut state = GemmState::new(&polls, &back_to_back_rounds(start, 7, 200));
+        assert!((median(&mut state.poll_gaps_ms) - 13.0).abs() < 1e-9);
+    }
 }

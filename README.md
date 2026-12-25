@@ -105,12 +105,12 @@ Shape suite: cuBLASLt 120901 (cublasLtGetVersion) captured 2026-10-12T23:51:29Z 
 
 | GEMM rounds | SM clock | Memory clock | Power | Temperature | Clock limits |
 | --- | ---: | ---: | ---: | ---: | --- |
-| fp16 | 1140–1350 MHz | 2619 MHz | 622 W | 51–57 °C | sw_power_cap 100% |
-| bf16 | 1170–1425 MHz | 2619 MHz | 710 W | 56–62 °C | sw_power_cap 100% |
-| tf32 | 1200–1470 MHz | 2619 MHz | 719 W | 57–62 °C | sw_power_cap 100% |
-| fp32 | 1905–1980 MHz | 2619 MHz | 710 W | 64–66 °C | sw_power_cap 86% |
+| fp16 | 1140–1350 MHz | 2619 MHz | — | 51–57 °C | sw_power_cap 100% |
+| bf16 | 1170–1425 MHz | 2619 MHz | — | 56–62 °C | sw_power_cap 100% |
+| tf32 | 1200–1470 MHz | 2619 MHz | — | 57–62 °C | sw_power_cap 100% |
+| fp32 | 1905–1980 MHz | 2619 MHz | — | 64–66 °C | sw_power_cap 86% |
 
-Read through NVML 13.580.95.05 via nvml-wrapper 0.13 every 5 ms on the GPU that ran the GEMMs, during the timed rounds only. Board limits: 700 W, SM clock 1980 MHz, memory clock 2619 MHz. Power is the median round's energy-counter change between its first and last counter update; the counter updates only a few times per round, so a single round in `gpu_state` can read above the board limit. Clock limits give the share of polls that reported each NVML clock-limit reason.
+Read through NVML 13.580.95.05 via nvml-wrapper 0.13 about every 5 ms on the GPU that ran the GEMMs, during the timed rounds only. Board limits: 700 W, SM clock 1980 MHz, memory clock 2619 MHz. Power is the energy counter's change over all of a GEMM's rounds, divided by the time between its first and last update in them. Clock limits give the share of polls that reported each NVML clock-limit reason.
 <!-- /napkin -->
 
 ### Between machines
@@ -1042,10 +1042,14 @@ to see how many metrics do that with no change at all.
   selected algorithm is reused by all timed calls. Shape-specific rates coexist
   with, and never replace, the 8192³ peak.
 - `gpu_state`: NVML (`libnvidia-ml`, loaded at run time) polls the GEMM GPU
-  every 5 ms during the timed rounds and stores, per round, its SM and memory
-  clocks, temperature, average power from the energy counter, and how often
-  each clock-limit reason (e.g. `sw_power_cap`) was active. `napkin table`
-  prints a row per dtype and shape.
+  during the timed rounds and stores, per round, its SM and memory clocks,
+  temperature, and how often each clock-limit reason (e.g. `sw_power_cap`) was
+  active. `power_w` is the energy counter's change over all seven rounds of a
+  GEMM, about 1.4 s: on an H100 the counter moves only about every 100 ms, so
+  dividing by a single 200 ms round read 940 W in a phase that averaged 670 W
+  ([#31](https://github.com/gpu004/napkin-math-gpu/issues/31)). The 2026-11-05
+  repeats still store that per-round figure. `napkin table` prints a row per
+  dtype and shape.
 - Round spread: every metric keeps its per-round samples in `samples_ms`, and
   the tables show the median round. When a metric's slowest round is more than
   5% slower than its fastest, `napkin table` marks the cell with † and names
