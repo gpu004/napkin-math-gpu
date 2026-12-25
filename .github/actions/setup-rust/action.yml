@@ -1,0 +1,19 @@
+name: Set up Rust
+description: Restore the toolchain pinned in rust-toolchain.toml and the compiled dependencies.
+runs:
+  using: composite
+  steps:
+    # Unpacking a cached toolchain is faster than having rustup download and
+    # unpack its components. The key names every input, so an entry never goes stale.
+    - uses: actions/cache@v6
+      with:
+        path: |
+          ~/.rustup/toolchains
+          ~/.rustup/update-hashes
+        key: rustup-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml') }}
+    - name: Install the toolchain pinned in rust-toolchain.toml
+      shell: bash
+      run: |
+        rustup show active-toolchain || rustup toolchain install
+        rustc --version --verbose
+    - uses: Swatinem/rust-cache@v2

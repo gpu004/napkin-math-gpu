@@ -25,7 +25,7 @@ Subagents run on Opus 5.6 at medium effort unless the user names another model. 
 ## This repository
 
 - Teach users how to derive an answer, and make the assumptions behind every number visible.
-- Commits are conventional: `type(scope): Capitalized summary`. CI's `check` rejects other commit subjects and PR titles.
+- Commits are conventional: `type(scope): Capitalized summary`. CI's `check` rejects other commit subjects, and `title` other PR titles.
 - Measure GPUs with `modal run modal/bench.py --gpu h100`. `napkin-bench` refuses to run outside Modal, and the build rejects `--quick` runs and runs whose `gpu_request` differs from the profile's `modal_gpu`. Commit harness changes first: each run records its `harness_commit`, and a full run refuses to request a GPU while the files it builds from differ from that commit. Never write one in by hand; `"not recorded"` is only for runs up to 2026-11-05.
 - After editing a timed loop, show what it moved with `modal run modal/bench.py --gpu h100 --ab main`. It writes only to `target/evidence/` and accepts uncommitted changes. `crates/napkin-bench/tests/timed_loops.rs` lists the metrics each loop should move, and a test keeps that list complete.
 - `--repeat N` runs go in `profiles/repeats/<gpu>/` and never replace the canonical profile; they feed `napkin variation` and the summary's ‡ marks.

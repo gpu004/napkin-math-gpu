@@ -9,24 +9,26 @@ on:
   # Lets CodSpeed start runs on older commits to backfill history.
   workflow_dispatch:
 
+concurrency:
+  group: codspeed-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   benchmarks:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v4
-      - name: Install the toolchain pinned in rust-toolchain.toml
-        run: |
-          rustup toolchain install
-          rustup show active-toolchain
-      - uses: Swatinem/rust-cache@v2
+      - uses: ./.github/actions/setup-rust
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-codspeed
       - name: Build the benchmarks
-        run: cargo codspeed build -p napkin -m simulation
+        # Without --bench this also compiles test harnesses that never run.
+        run: cargo codspeed build --locked -p napkin --bench napkin -m simulation
       - name: Run the benchmarks
         # Pinned to a commit because this job can request an OIDC token, and a
         # tag such as v5 can be moved to different code.

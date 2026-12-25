@@ -3,12 +3,25 @@ on:
   push:
     branches: [main, "agents/**"]
   pull_request:
-    # `edited` re-checks a pull request when its title changes.
-    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run pointless. Every commit on
+# main keeps its own result.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Debug info makes the build slower and the cache larger. Panics still name
+  # their file and line without it; only backtraces lose line numbers.
+  CARGO_PROFILE_DEV_DEBUG: 0
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,26 +31,24 @@ jobs:
       # The commit-msg hook only runs for a local `git commit`; jj commits and
       # the GitHub merge button skip it. Commits reach main two ways: an
       # agents/** push that main is then fast-forwarded to, or a pull request,
-      # whose title can become the subject of a squash merge. On a push to main
-      # the range is empty, so older history is never judged.
+      # whose title title.yml checks. On a push to main the range is empty, so
+      # older history is never judged.
       - name: Conventional commit subjects
         env:
           BASE_REF: ${{ github.base_ref || 'main' }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           fail=0
           check() { printf '%s\n' "$1" | sh scripts/commit-msg.sh /dev/stdin || fail=1; }
-          if [ -n "$PR_TITLE" ]; then check "$PR_TITLE"; fi
           # A separate assignment, so that a failing git command fails the step.
           commits=$(git rev-list --no-merges "origin/$BASE_REF..$HEAD_SHA")
           for sha in $commits; do check "$(git log -1 --format=%B "$sha")"; done
           exit "$fail"
-      - name: Install the toolchain pinned in rust-toolchain.toml
-        run: |
-          rustup toolchain install
-          rustup show active-toolchain
-          rustc --version --verbose
-      - uses: Swatinem/rust-cache@v2
+      - uses: ./.github/actions/setup-rust
       - uses: astral-sh/setup-uv@v6
+        with:
+          # A pinned version skips a lookup, and prek alone downloads faster
+          # than a cache restores.
+          version: 0.14.0
+          enable-cache: false
       - run: uv run --only-dev --locked prek run --all-files --show-diff-on-failure

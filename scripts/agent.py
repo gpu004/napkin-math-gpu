@@ -19,9 +19,11 @@ GitHub marks it merged when main reaches its commit.
 """
 
 import argparse
+import fcntl
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -32,13 +34,14 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parent.parent
 MAIN = "origin/main"
 REQUIRED_CHECK = "check"
-CHECKS_BEFORE_LANDING = (REQUIRED_CHECK, "benchmarks", "CodSpeed Performance Analysis")
-CI_POLL_S = 10
+CHECKS_BEFORE_LANDING = (REQUIRED_CHECK, "title", "benchmarks", "CodSpeed Performance Analysis")
+CI_POLL_S = 5
 CI_TIMEOUT_S = 15 * 60
 FAILURE_LOG_LINES = 60
 PARTLY_GENERATED = ("README.md", "PROBLEMS.md")
 FULLY_GENERATED = ("VALIDATION.md",)
 NAPKIN = ("cargo", "run", "-q", "--locked", "-p", "napkin", "--")
+COPY_ON_WRITE = ("cp", "-cRp") if sys.platform == "darwin" else ("cp", "-Rp", "--reflink=always")
 WORDS_IN_EVERY_TOPIC = {"add", "fix", "the", "for", "and", "napkin", "agents", "update", "main"}
 
 
@@ -134,6 +137,29 @@ def files_in_more_than_one_place(changes: dict[str, list[str]]) -> dict[str, lis
     return {file: who for file, who in sorted(owners.items()) if len(who) > 1}
 
 
+def reuse_newest_build(tree: Path, others: list[Worktree]) -> None:
+    """Gives a new worktree the compiled dependencies of the last one that built.
+
+    Cargo locks `.cargo-lock` while it writes a build directory, so a build in
+    progress is left alone. It rebuilds this workspace's own crates, because
+    their paths differ.
+    """
+    locks = [other.path / "target/debug/.cargo-lock" for other in others]
+    built = [lock for lock in locks if lock.exists()]
+    for lock in sorted(built, key=lambda lock: lock.parent.stat().st_mtime, reverse=True):
+        with lock.open() as held:
+            try:
+                fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                continue
+            target = tree / "target"
+            target.mkdir()
+            copied = attempt((*COPY_ON_WRITE, str(lock.parent), str(target / "debug")), None)
+            if copied.returncode:
+                shutil.rmtree(target)
+            return
+
+
 def start(topic: str, despite_overlap: bool) -> None:
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", topic):
         raise Refused("name the topic in lowercase words joined by hyphens, e.g. fit-kv-cache")
@@ -145,9 +171,11 @@ def start(topic: str, despite_overlap: bool) -> None:
             + "\n  ".join(overlap)
             + "\nRead it first. To work on something different, add --despite-overlap."
         )
-    main_checkout = worktrees()[0].path
+    existing = worktrees()
+    main_checkout = existing[0].path
     path = main_checkout.with_name(f"{main_checkout.name}.worktrees") / topic
     git("worktree", "add", "-q", "--no-track", "-b", f"agents/{topic}", str(path), MAIN)
+    reuse_newest_build(path, existing)
     print(f"cd {path}")
 
 

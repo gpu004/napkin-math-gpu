@@ -8,6 +8,7 @@ Usage:
 """
 
 import contextlib
+import fcntl
 import io
 import os
 import subprocess
@@ -90,6 +91,24 @@ class StartTest(SharedRepository):
         with self.assertRaisesRegex(agent.Refused, "agents/units-rounding"):
             agent.start("rounding-fix", False)
 
+    def build_in_main(self) -> Path:
+        built = self.main / "target/debug"
+        built.mkdir(parents=True)
+        (built / "dependency.rlib").write_text("compiled")
+        (built / ".cargo-lock").touch()
+        return built
+
+    @unittest.skipUnless(sys.platform == "darwin", "needs a file system that clones files")
+    def test_a_new_worktree_starts_with_the_compiled_dependencies(self) -> None:
+        self.build_in_main()
+        tree = self.start("fit-kv-cache")
+        self.assertEqual((tree / "target/debug/dependency.rlib").read_text(), "compiled")
+
+    def test_a_build_in_progress_is_not_copied(self) -> None:
+        with (self.build_in_main() / ".cargo-lock").open() as held:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            self.assertFalse((self.start("fit-kv-cache") / "target").exists())
+
 
 class SyncTest(SharedRepository):
     def diverge(self, mine: str, theirs: str) -> None:
@@ -138,8 +157,8 @@ class LandTest(SharedRepository):
         self.commit("new.txt", "new")
         self.head = agent.git("rev-parse", "HEAD", cwd=self.tree)
 
-    def land(self, *polls: tuple[str | None, str | None, str | None]) -> str:
-        """Each poll is what GitHub shows for `check`, `benchmarks` and CodSpeed."""
+    def land(self, *polls: tuple[str | None, str | None, str | None, str | None]) -> str:
+        """Each poll is what GitHub shows for `check`, `title`, `benchmarks` and CodSpeed."""
         answers = iter(polls)
 
         def check_runs(commit: str) -> list[dict]:
@@ -166,21 +185,31 @@ class LandTest(SharedRepository):
 
     def test_waits_for_ci_and_codspeed_then_moves_main(self) -> None:
         ok = "success"
-        self.land((None, None, None), (ok, "running", None), (ok, ok, None), (ok, ok, ok))
+        self.land(
+            (None, None, None, None),
+            (ok, None, "running", None),
+            (ok, ok, ok, None),
+            (ok, ok, ok, ok),
+        )
         self.assertEqual(self.main_on_github(), self.head)
 
     def test_landing_a_second_time_changes_nothing(self) -> None:
-        self.land(("success", "success", "success"))
+        self.land(("success", "success", "success", "success"))
         self.assertIn("already holds", self.land())
 
     def test_a_red_check_keeps_main_where_it_was(self) -> None:
         with self.assertRaisesRegex(agent.Refused, "failure"):
-            self.land(("failure", "running", None))
+            self.land(("failure", "success", "running", None))
+        self.assertNotEqual(self.main_on_github(), self.head)
+
+    def test_a_rejected_title_keeps_main_where_it_was(self) -> None:
+        with self.assertRaisesRegex(agent.Refused, "title: failure"):
+            self.land(("success", "failure", "success", "success"))
         self.assertNotEqual(self.main_on_github(), self.head)
 
     def test_a_codspeed_regression_keeps_main_where_it_was(self) -> None:
         with self.assertRaisesRegex(agent.Refused, "CodSpeed Performance Analysis: failure"):
-            self.land(("success", "success", "failure"))
+            self.land(("success", "success", "success", "failure"))
         self.assertNotEqual(self.main_on_github(), self.head)
 
     def test_a_newer_result_replaces_an_older_one(self) -> None:

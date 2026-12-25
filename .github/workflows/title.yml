@@ -1,0 +1,23 @@
+# A pull request's title can become the subject of a squash merge, so it follows
+# the commit rules. This is not part of ci.yml because bots edit pull request
+# descriptions, and every edit would run the whole of `check` again.
+name: Title
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - name: Conventional pull request title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | sh scripts/commit-msg.sh /dev/stdin
