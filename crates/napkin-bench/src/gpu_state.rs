@@ -303,8 +303,8 @@ mod tests {
     #[test]
     fn poll_gaps_are_the_ones_that_happened_during_the_rounds() {
         let start = Instant::now();
-        let polls = polls_of_a_steady_load((0..1500).step_by(13), start);
-        let mut state = GemmState::new(&polls, &back_to_back_rounds(start, 7, 200));
-        assert!((median(&mut state.poll_gaps_ms) - 13.0).abs() < 1e-9);
+        let polls = polls_of_a_steady_load((0..3000).step_by(100), start);
+        let state = GemmState::new(&polls, &back_to_back_rounds(start, 7, 200));
+        assert_eq!(state.poll_gaps_ms, [100.0; 14]);
     }
 }

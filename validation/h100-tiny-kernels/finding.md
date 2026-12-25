@@ -1,4 +1,4 @@
-Outside tolerance, about 3.6× slower than predicted, as the tolerance note
+Outside tolerance, about 2.9× slower than predicted, as the tolerance note
 anticipated. The dominant term is right: the GPU is idle most of the time.
 The cost per op is wrong.
 
@@ -10,11 +10,11 @@ From [profiler.txt](validation/h100-tiny-kernels/profiler.txt), one profiled pas
   3.9 μs on average. The profiler adds overhead: the profiled pass took 71 ms,
   the timed passes 61.6 ms.
 
-The unprofiled loop costs 6.16 μs per op, against napkin's 1.69 μs launch
+The unprofiled loop costs 6.16 μs per op, against napkin's 2.10 μs launch
 constant. That constant is a back-to-back `cuLaunchKernel` through the driver
 API from Rust (napkin-bench). It does not include the CUDA runtime wrapper, the
 PyTorch dispatcher or the Python interpreter, which together cost about
-4.5 μs per op on this host.
+4.1 μs per op on this host.
 
 For an eager-mode framework loop, treat `--launches` × the launch constant as
 a lower bound. Measure the framework's own per-op cost, about 6 μs here, before

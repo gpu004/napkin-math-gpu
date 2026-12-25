@@ -754,8 +754,10 @@ fn gpu_state_table(out: &mut String, state: &GpuState) {
         out,
         "\nRead through {} about every {} ms on the GPU that ran the GEMMs, during the timed rounds \
          only. Board limits: {:.0} W, SM clock {} MHz, memory clock {} MHz. Power is the \
-         energy counter's change over all of a GEMM's rounds, divided by the time between its \
-         first and last update in them. Clock limits give the share of polls that reported each \
+         energy counter's change over all of a GEMM's rounds, divided by the time between the \
+         polls that saw its first and last update in them. Those polls can be tens of \
+         milliseconds late, so a reading can be a few percent off and sit above the board limit. \
+         Clock limits give the share of polls that reported each \
          NVML clock-limit reason.\n",
         state.source,
         fmt_sig(state.poll_interval_ms, 2),

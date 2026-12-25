@@ -6,6 +6,6 @@ rate carried over to a 16384 × 28672 × 8192 GEMM with no visible wave or tile
 quantization loss. Before #27 the profile said 734 TFLOP/s, which would have
 given a ratio of about 1.07, still within the band but biased fast.
 
-The observation host ran driver 610.57.04 while the profile was measured on
-580.95.05; both are the same H100 80GB HBM3 model, so this case also shows the
+The observation host ran driver 610.57.04 while the 2026-10-12
+profile was measured on 580.95.05; both are the same H100 80GB HBM3 model, so this case also shows the
 GEMM rate did not move across that driver change.

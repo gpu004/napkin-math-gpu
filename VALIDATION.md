@@ -88,8 +88,8 @@ rate carried over to a 16384 × 28672 × 8192 GEMM with no visible wave or tile
 quantization loss. Before #27 the profile said 734 TFLOP/s, which would have
 given a ratio of about 1.07, still within the band but biased fast.
 
-The observation host ran driver 610.57.04 while the profile was measured on
-580.95.05; both are the same H100 80GB HBM3 model, so this case also shows the
+The observation host ran driver 610.57.04 while the 2026-10-12
+profile was measured on 580.95.05; both are the same H100 80GB HBM3 model, so this case also shows the
 GEMM rate did not move across that driver change.
 
 ## h100-pcie-roundtrip: 16 GiB host-to-device upload, then 16 GiB download
@@ -178,7 +178,8 @@ Confirmed from the committed evidence:
   copies, so the match criterion on the link held. The link generation did not
   predict the bandwidth.
 - The host ran driver 610.57.04 and nvidia-smi could not read its PCI bus id
-  (`[Unknown Error]` in run.json). The profile host ran 580.95.05.
+  (`[Unknown Error]` in run.json). The host of the profile's
+  2026-10-12 NVBandwidth run had 580.95.05.
 - [followup.json](validation/h100-pcie-roundtrip/followup.json): two further Modal hosts, one `H100!` (driver
   610.57.04) and one `H100!:2` (580.95.05). Both reported a Gen4 x16 link and
   ran 27.6 GB/s up and 28.5 GB/s down at both 512 MiB and 1 GiB buffers. The
@@ -267,7 +268,7 @@ total       21 ms   launch-bound
 
 ### Finding
 
-Outside tolerance, about 3.6× slower than predicted, as the tolerance note
+Outside tolerance, about 2.9× slower than predicted, as the tolerance note
 anticipated. The dominant term is right: the GPU is idle most of the time.
 The cost per op is wrong.
 
@@ -279,11 +280,11 @@ From [profiler.txt](validation/h100-tiny-kernels/profiler.txt), one profiled pas
   3.9 μs on average. The profiler adds overhead: the profiled pass took 71 ms,
   the timed passes 61.6 ms.
 
-The unprofiled loop costs 6.16 μs per op, against napkin's 1.69 μs launch
+The unprofiled loop costs 6.16 μs per op, against napkin's 2.10 μs launch
 constant. That constant is a back-to-back `cuLaunchKernel` through the driver
 API from Rust (napkin-bench). It does not include the CUDA runtime wrapper, the
 PyTorch dispatcher or the Python interpreter, which together cost about
-4.5 μs per op on this host.
+4.1 μs per op on this host.
 
 For an eager-mode framework loop, treat `--launches` × the launch constant as
 a lower bound. Measure the framework's own per-op cost, about 6 μs here, before

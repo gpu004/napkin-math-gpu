@@ -110,7 +110,7 @@ Shape suite: cuBLASLt 120901 (cublasLtGetVersion) captured 2026-12-25T17:02:34Z 
 | tf32 | 1260–1530 MHz | 2619 MHz | 702 W | 42–47 °C | sw_power_cap 100% |
 | fp32 | 1980 MHz | 2619 MHz | 650 W | 46 °C | none |
 
-Read through NVML 13.620.70.10 via nvml-wrapper 0.13 about every 10 ms on the GPU that ran the GEMMs, during the timed rounds only. Board limits: 700 W, SM clock 1980 MHz, memory clock 2619 MHz. Power is the energy counter's change over all of a GEMM's rounds, divided by the time between its first and last update in them. Clock limits give the share of polls that reported each NVML clock-limit reason.
+Read through NVML 13.620.70.10 via nvml-wrapper 0.13 about every 10 ms on the GPU that ran the GEMMs, during the timed rounds only. Board limits: 700 W, SM clock 1980 MHz, memory clock 2619 MHz. Power is the energy counter's change over all of a GEMM's rounds, divided by the time between the polls that saw its first and last update in them. Those polls can be tens of milliseconds late, so a reading can be a few percent off and sit above the board limit. Clock limits give the share of polls that reported each NVML clock-limit reason.
 <!-- /napkin -->
 
 ### Between machines
@@ -983,7 +983,7 @@ napkin readme --write README.md PROBLEMS.md  # refreshes the tables
 ```
 
 A run on another machine cannot show what an edit to a timed loop did: kernel
-launch alone differs by 22–150% between machines. `--ab main` runs the harness
+launch alone differs by 19–110% between machines. `--ab main` runs the harness
 of `main` and yours in turn on the same GPUs, base head head base twice over,
 and writes the raw JSON and a report to `target/evidence/`. The report puts the
 metrics whose ranges do not overlap first. Run `--ab HEAD` on a clean checkout
@@ -1049,7 +1049,7 @@ to see how many metrics do that with no change at all.
   dividing by a single 200 ms round read 940 W in a phase that averaged 670 W
   ([#31](https://github.com/gpu004/napkin-math-gpu/issues/31)). The 2026-11-05
   repeats still store that per-round figure. `napkin table` prints a row per
-  dtype and shape.
+  dtype.
 - Round spread: every metric keeps its per-round samples in `samples_ms`, and
   the tables show the median round. When a metric's slowest round is more than
   5% slower than its fastest, `napkin table` marks the cell with † and names
