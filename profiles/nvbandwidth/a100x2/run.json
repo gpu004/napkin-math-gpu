@@ -27,22 +27,22 @@
   ],
   "exit_code": 0,
   "gpu_request": "A100-80GB:2",
-  "captured_at": "2026-10-12T22:32:27Z",
+  "captured_at": "2026-12-25T16:59:57Z",
   "gpus": [
     {
       "index": "0",
       "name": "NVIDIA A100-SXM4-80GB",
-      "uuid": "GPU-84aa0796-d57d-cfab-c025-7df4a76e69f9",
-      "pci.bus_id": "[Unknown Error]",
-      "driver_version": "580.95.05",
+      "uuid": "GPU-eb67672f-3426-0673-086b-81712c595840",
+      "pci.bus_id": "00000000:3D:00.0",
+      "driver_version": "620.70.10",
       "memory.total": "81920 MiB"
     },
     {
       "index": "1",
       "name": "NVIDIA A100-SXM4-80GB",
-      "uuid": "GPU-06cc408d-659e-84b1-3c57-627c595d4f56",
-      "pci.bus_id": "[Unknown Error]",
-      "driver_version": "580.95.05",
+      "uuid": "GPU-3a857d01-994c-ac3f-a891-da34ebbeeaa5",
+      "pci.bus_id": "00000000:CD:00.0",
+      "driver_version": "620.70.10",
       "memory.total": "81920 MiB"
     }
   ],

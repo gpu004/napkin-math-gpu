@@ -88,7 +88,7 @@ fn readme_price_comparison_follows_from_records() -> Result<(), Box<dyn std::err
         ("AWS charges $14.2", b200_aws, 3, 14.2),
         ("against $6.88 for an H100", h100_aws, 3, 6.88),
         ("2.07 times as much", b200_aws / h100_aws, 3, 2.07),
-        ("only 1.92 times the H100's", b200 / h100, 3, 1.92),
+        ("only 1.9 times the H100's", b200 / h100, 3, 1.9),
         (
             "costs $5.35",
             utilization_example_cost(1400.0, 0.5, h100_aws),
@@ -96,16 +96,16 @@ fn readme_price_comparison_follows_from_records() -> Result<(), Box<dyn std::err
             5.35,
         ),
         (
-            "against $9.89 on the B200",
-            utilization_example_cost(750.0, 0.3, b200_aws),
+            "against $9.76 on the B200",
+            utilization_example_cost(740.0, 0.3, b200_aws),
             3,
-            9.89,
+            9.76,
         ),
         (
-            "down to 0.39 of the H100's utilization",
+            "down to 0.4 of the H100's utilization",
             (h100 / h100_gcp_spot) / (b200 / b200_gcp_spot),
             2,
-            0.39,
+            0.4,
         ),
         ("give $10,400", b200_aws * 730.0 / 1e3, 3, 10.4),
         (
@@ -595,19 +595,19 @@ fn problem_teaching_constants_match_profiles() -> Result<(), Box<dyn std::error:
             3000.0,
         ),
         (
-            "measured device-to-device copy, 3002 GB/s",
+            "measured device-to-device copy, 2968 GB/s",
             round_sig(measured.hbm_gbps, 4),
-            3002.0,
+            2968.0,
         ),
         (
-            "| Dense BF16, `F` | 690 TFLOP/s |",
+            "| Dense BF16, `F` | 710 TFLOP/s |",
             round_sig(*bf16, 2),
-            690.0,
+            710.0,
         ),
         (
-            "the 220 FLOP/B fp16 ridge",
+            "the 230 FLOP/B fp16 ridge",
             round_sig(fp16 / measured.hbm_gbps * 1e3, 2),
-            220.0,
+            230.0,
         ),
         (
             "| Dense BF16, datasheet | 990 TFLOP/s |",
@@ -626,14 +626,14 @@ fn problem_teaching_constants_match_profiles() -> Result<(), Box<dyn std::error:
         ),
         (h2d_row, round_sig(h2d.gbps, 2), 56.0),
         (
-            "| Fixed cost per copy, `L_copy` | 9 μs |",
+            "| Fixed cost per copy, `L_copy` | 6 μs |",
             round_sig(h2d_latency_us, 1),
-            9.0,
+            6.0,
         ),
         (
-            "measured 4-byte synchronous copy, 8.8 μs",
+            "measured 4-byte synchronous copy, 5.8 μs",
             round_sig(h2d_latency_us, 2),
-            8.8,
+            5.8,
         ),
         (
             "| Kernel launch, `L_launch` | 2 μs |",
@@ -642,14 +642,14 @@ fn problem_teaching_constants_match_profiles() -> Result<(), Box<dyn std::error:
         ),
         ("| Memory | 80 GB |", h100.memory_gb, 80.0),
         (
-            "| Price | $3.95/GPU-hour |",
+            "| Price | $4.29/GPU-hour |",
             round_sig(price.per_gpu_hour(), 3),
-            3.95,
+            4.29,
         ),
         (
-            "runs at 2794 GB/s",
+            "runs at 2791 GB/s",
             round_sig(measured.elementwise_gbps, 4),
-            2794.0,
+            2791.0,
         ),
         (
             "for the H100's 132 SMs",
@@ -668,10 +668,10 @@ fn problem_teaching_constants_match_profiles() -> Result<(), Box<dyn std::error:
     }
     let total = measured.memory_bytes;
     assert_eq!(
-        total, 85_017_624_576,
+        total, 85_031_190_528,
         "update the GB versus GiB note in problem 4"
     );
-    assert!(problems.contains("`cuDeviceTotalMem` is 85,017,624,576 B"));
+    assert!(problems.contains("`cuDeviceTotalMem` is 85,031,190,528 B"));
     Ok(())
 }
 
@@ -683,14 +683,14 @@ fn problem_teaching_constants_match_profiles() -> Result<(), Box<dyn std::error:
 fn problem_answers_follow_from_teaching_constants() -> Result<(), Box<dyn std::error::Error>> {
     const GIB: f64 = 1_073_741_824.0;
     const M: f64 = 3e12;
-    const F: f64 = 690e12;
+    const F: f64 = 710e12;
     const P: f64 = 56e9;
-    const L_COPY: f64 = 9e-6;
+    const L_COPY: f64 = 6e-6;
     const L_LAUNCH: f64 = 2e-6;
     const USABLE: f64 = 72e9;
     const WEIGHTS: f64 = 8e9 * 16.0 / 8.0;
     const KV_PER_TOKEN: f64 = 2.0 * 32.0 * 8.0 * 128.0 * 2.0;
-    const PRICE: f64 = 3.95;
+    const PRICE: f64 = 4.29;
     let problems = problems()?;
     let per_request = 9216.0 * KV_PER_TOKEN;
     let decode_kv = 2048.0 * KV_PER_TOKEN;
@@ -725,10 +725,10 @@ fn problem_answers_follow_from_teaching_constants() -> Result<(), Box<dyn std::e
         ),
         ("an intensity of 0.08 FLOP/B", 1.0 / 12.0, 1, 0.08),
         (
-            "about 90 ms for 10,000 copies",
+            "about 60 ms for 10,000 copies",
             (10_000.0 * L_COPY + 40e6 / P) * 1e3,
             1,
-            90.0,
+            60.0,
         ),
         (
             "against 0.7 ms for one packed copy",
@@ -736,24 +736,31 @@ fn problem_answers_follow_from_teaching_constants() -> Result<(), Box<dyn std::e
             1,
             0.7,
         ),
-        ("9 μs × 56 GB/s ≈ 500 KB", L_COPY * P / 1e3, 2, 500.0),
         (
-            "under the 25 KB latency size",
+            "over 80 times slower",
+            (10_000.0 * L_COPY + 40e6 / P) / (L_COPY + 40e6 / P),
+            1,
+            80.0,
+        ),
+        ("over 80 times smaller", L_COPY * P / 4e3, 1, 80.0),
+        ("6 μs × 56 GB/s ≈ 340 KB", L_COPY * P / 1e3, 2, 340.0),
+        (
+            "under the 17 KB latency size",
             napkin::table::SPREAD_FLAG * L_COPY * P / 1e3,
             2,
-            25.0,
+            17.0,
         ),
         (
-            "F / M = 690 × 10¹² / 3 × 10¹² ≈ 230  FLOP/B",
+            "F / M = 710 × 10¹² / 3 × 10¹² ≈ 240  FLOP/B",
             ridge,
             2,
-            230.0,
+            240.0,
         ),
         (
-            "N / 3     = 230  →  N ≈ 690",
+            "N / 3     = 240  →  N ≈ 720",
             3.0 * round_sig(ridge, 2),
             2,
-            690.0,
+            720.0,
         ),
         (
             "above N ≈ 700 by the measured numbers",
@@ -806,10 +813,10 @@ fn problem_answers_follow_from_teaching_constants() -> Result<(), Box<dyn std::e
             2,
             2.4,
         ),
-        ("85.0 GB or 79.2 GiB", 85_017_624_576.0 / GIB, 3, 79.2),
+        ("85.0 GB or 79.2 GiB", 85_031_190_528.0 / GIB, 3, 79.2),
         (
             "conservative by about 6%",
-            (85_017_624_576.0 / 80e9 - 1.0) * 100.0,
+            (85_031_190_528.0 / 80e9 - 1.0) * 100.0,
             1,
             6.0,
         ),
@@ -868,7 +875,7 @@ fn problem_answers_follow_from_teaching_constants() -> Result<(), Box<dyn std::e
             2,
             1.5,
         ),
-        ("/ 690 × 10¹² ≈ 0.7 ms", 2.0 * 8e9 * 32.0 / F * 1e3, 1, 0.7),
+        ("/ 710 × 10¹² ≈ 0.7 ms", 2.0 * 8e9 * 32.0 / F * 1e3, 1, 0.7),
         (
             "each request reads\n1.1 GB per step",
             8192.0 * KV_PER_TOKEN / 1e9,
@@ -883,17 +890,17 @@ fn problem_answers_follow_from_teaching_constants() -> Result<(), Box<dyn std::e
         ),
         ("≈ 650K tokens per GPU-hour", 180.0 * 3600.0 / 1e3, 2, 650.0),
         (
-            "about $6 per million tokens at batch 1",
+            "about $7 per million tokens at batch 1",
             PRICE / (180.0 * 3600.0) * 1e6,
             1,
-            6.0,
+            7.0,
         ),
         ("≈ 14M tokens per GPU-hour", 3900.0 * 3600.0 / 1e6, 2, 14.0),
         (
-            "$0.28 at batch 32",
+            "$0.31 at batch 32",
             PRICE / (3900.0 * 3600.0) * 1e6,
             2,
-            0.28,
+            0.31,
         ),
     ] {
         assert!(

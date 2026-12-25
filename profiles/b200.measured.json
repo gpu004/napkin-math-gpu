@@ -1,39 +1,40 @@
 {
-  "captured_at": "2026-10-12T22:33:57Z",
+  "captured_at": "2026-12-25T16:59:06Z",
   "gpu_request": "B200:2",
   "mode": "full",
-  "harness_commit": "not recorded",
+  "harness_commit": "1c9f66bba3ea210ca19b89ebb0bf428327134b13",
   "device_name": "NVIDIA B200",
   "device_count": 2,
   "compute_capability": "10.0",
   "sm_count": 148,
-  "memory_bytes": 191490555904,
-  "driver_version": "610.57.04",
+  "memory_bytes": 191512838144,
+  "driver_version": "620.70.10",
   "cuda_version": "12.9",
   "rounds": 7,
-  "launch_us": 2.659679889678955,
-  "sync_us": 9.2321,
-  "host_copy_gbps": 72.10177395149859,
-  "h2d_gbps": 55.59797026072887,
-  "d2h_gbps": 57.13965196212394,
+  "launch_us": 1.7787840366363525,
+  "sync_us": 7.523439999999999,
+  "host_copy_gbps": 260.24826043163563,
+  "h2d_gbps": 57.66568089753887,
+  "d2h_gbps": 56.53336261224949,
   "pcie_gen": 5,
   "pcie_gen_max": 5,
+  "pcie_gen_host_max": 5,
   "pcie_width": 16,
   "pcie_width_max": 16,
-  "h2d_latency_us": 10.55555,
-  "d2h_latency_us": 13.735800000000001,
-  "hbm_gbps": 6414.105831858432,
-  "elementwise_gbps": 3787.523810681735,
-  "hbm_latency_ns": 352.7980550130208,
-  "g2g_gbps": 765.7699946429586,
-  "g2g_forward_gbps": 767.2056960088224,
-  "g2g_reverse_gbps": 765.7699946429586,
-  "g2g_latency_us": 12.6525,
+  "h2d_latency_us": 7.2753499999999995,
+  "d2h_latency_us": 12.12425,
+  "hbm_gbps": 6677.232914731904,
+  "elementwise_gbps": 3676.956150770642,
+  "hbm_latency_ns": 345.8729654947917,
+  "g2g_gbps": 765.5026932946295,
+  "g2g_forward_gbps": 767.4496008618449,
+  "g2g_reverse_gbps": 765.5026932946295,
+  "g2g_latency_us": 10.95025,
   "compute_tflops": {
-    "fp16": 1251.3690293122502,
-    "bf16": 1325.2562940819553,
-    "tf32": 684.3309796277945,
-    "fp32": 66.44296894423118
+    "fp16": 1292.963879969234,
+    "bf16": 1343.3582452621138,
+    "tf32": 709.6142812864226,
+    "fp32": 64.69087242264493
   },
   "gemm_shape": [
     8192,
@@ -57,162 +58,162 @@
   },
   "samples_ms": {
     "d2h_gbps": [
-      9.39645767211914,
-      9.395719909667969,
-      9.396233367919923,
-      9.3956787109375,
-      9.395767974853516,
-      9.39591064453125,
-      9.395561981201173
+      9.496532440185547,
+      9.496383666992188,
+      9.497084808349609,
+      9.496327972412109,
+      9.497233581542968,
+      9.496311950683594,
+      9.503569793701171
     ],
     "d2h_latency_us": [
-      0.013735800000000001,
-      0.013860500000000001,
-      0.013817349999999997,
-      0.0141735,
-      0.013533499999999999,
-      0.013229649999999999,
-      0.013418549999999998
+      0.012474750000000001,
+      0.012177750000000001,
+      0.01207575,
+      0.01211575,
+      0.01228675,
+      0.01212425,
+      0.01211425
     ],
     "elementwise_gbps": [
-      0.21262080669403077,
-      0.21261119842529297,
-      0.2126159906387329,
-      0.21271040439605712,
-      0.21260640621185303,
-      0.21264479160308838,
-      0.21269919872283935
+      0.21901440620422363,
+      0.21902239322662354,
+      0.21900320053100586,
+      0.21902239322662354,
+      0.21903679370880128,
+      0.21899039745330812,
+      0.21899359226226806
     ],
     "g2g_forward_gbps": [
-      0.6996719837188721,
-      0.6998303890228271,
-      0.6997744083404541,
-      0.7000063896179199,
-      0.6996079921722412,
-      0.7001808166503907,
-      0.6995344161987305
+      0.7004767894744873,
+      0.699617576599121,
+      0.6997407913208008,
+      0.6993648052215576,
+      0.6992735862731934,
+      0.6995520114898681,
+      0.6992784023284913
     ],
     "g2g_latency_us": [
-      0.012716,
-      0.0126472,
-      0.0124864,
-      0.012623199999999998,
-      0.01267925,
-      0.012875049999999999,
-      0.0126525
+      0.0111328,
+      0.01089425,
+      0.01095025,
+      0.0108238,
+      0.01110975,
+      0.0107033,
+      0.01113225
     ],
     "g2g_reverse_gbps": [
-      0.7013872146606446,
-      0.7010719776153564,
-      0.7012159824371338,
-      0.7010863780975342,
-      0.7004799842834473,
-      0.7011119842529296,
-      0.7007791996002197
+      0.7012224197387695,
+      0.7010831832885742,
+      0.701529598236084,
+      0.7014351844787597,
+      0.701151990890503,
+      0.7014607906341552,
+      0.7013311862945557
     ],
     "gemm_bf16": [
-      0.8296596157935358,
-      0.8254077665267452,
-      0.8183678657777848,
-      0.8300036153485698,
-      0.8303043611588017,
-      0.8236597122684601,
-      0.8324838453723539
+      0.8103430056104473,
+      0.7941148944929535,
+      0.8184798296760111,
+      0.8008554496017157,
+      0.820015043370864,
+      0.8201380112591912,
+      0.8200892429725797
     ],
     "gemm_fp16": [
-      0.8767241063139364,
-      0.878847541295894,
-      0.8769429296656039,
-      0.8786469874360636,
-      0.8905270153096974,
-      0.8827862932008478,
-      0.8764906399987739
+      0.8533000599254261,
+      0.8487882440740412,
+      0.8503807761452414,
+      0.844877069646662,
+      0.8626030661843039,
+      0.8514103282581676,
+      0.8501163829456676
     ],
     "gemm_fp32": [
-      16.54715317946214,
-      16.547682542067307,
-      16.54746305025541,
-      16.54820134089543,
-      16.549629798302284,
-      16.55038334773137,
-      16.548438439002403
+      16.996444702148438,
+      16.99627939860026,
+      16.996519724527996,
+      16.99678675333659,
+      16.99615478515625,
+      16.99610646565755,
+      16.996395111083984
     ],
     "gemm_tf32": [
-      1.6031759033203126,
-      1.6018349609375,
-      1.6142698974609375,
-      1.610729736328125,
-      1.600979736328125,
-      1.6113431396484375,
-      1.6066956787109374
+      1.5424516851251775,
+      1.5516623294714726,
+      1.5477442885890151,
+      1.5494496894605232,
+      1.5543721516927083,
+      1.5541061632560962,
+      1.5463054541385535
     ],
     "h2d_gbps": [
-      9.659089660644531,
-      9.656843566894532,
-      9.655648040771485,
-      9.65682373046875,
-      9.655892944335937,
-      9.655961608886718,
-      9.656304168701173
+      9.325563049316406,
+      9.308921813964844,
+      9.310435485839843,
+      9.30771713256836,
+      9.311203002929688,
+      9.310059356689454,
+      9.309113311767579
     ],
     "h2d_latency_us": [
-      0.010550100000000001,
-      0.01055555,
-      0.01052755,
-      0.01054635,
-      0.0107176,
-      0.01121585,
-      0.011255900000000001
+      0.0075958499999999995,
+      0.00748635,
+      0.00755535,
+      0.00727535,
+      0.00707385,
+      0.007079350000000001,
+      0.00713385
     ],
     "hbm_gbps": [
-      0.16739519834518432,
-      0.1674031972885132,
-      0.16737600564956664,
-      0.1674031972885132,
-      0.1674831986427307,
-      0.16739840507507325,
-      0.16741280555725097
+      0.16072479486465455,
+      0.1608031988143921,
+      0.1608240008354187,
+      0.160806405544281,
+      0.16096479892730714,
+      0.1609935998916626,
+      0.16066399812698365
     ],
     "hbm_latency_ns": [
-      352.9380696614583,
-      352.874755859375,
-      352.8675130208333,
-      352.7980550130208,
-      352.755615234375,
-      352.7305501302083,
-      352.7836507161458
+      346.0475667317708,
+      346.0090738932292,
+      345.8713785807292,
+      345.8944091796875,
+      345.8268636067708,
+      345.8368733723958,
+      345.8729654947917
     ],
     "host_copy_gbps": [
-      16.2516387,
-      15.517596699999999,
-      14.0143576,
-      15.7508606,
-      14.892030600000002,
-      13.7929134,
-      13.575214799999998
+      4.0497809,
+      3.9373081999999995,
+      4.091898,
+      4.3410969,
+      4.1258367,
+      4.2485013,
+      4.1882636
     ],
     "launch_us": [
-      0.0028414719104766844,
-      0.002760576009750366,
-      0.002676959991455078,
-      0.002659679889678955,
-      0.0026531200408935547,
-      0.002576735973358154,
-      0.002583872079849243
+      0.0018228479623794555,
+      0.0018267519474029542,
+      0.001786687970161438,
+      0.0017671680450439453,
+      0.001776703953742981,
+      0.0017787840366363526,
+      0.0017716480493545532
     ],
     "sync_us": [
-      0.0092321,
-      0.00922828,
-      0.00922566,
-      0.00926268,
-      0.00925052,
-      0.00957956,
-      0.0092072
+      0.0076570399999999995,
+      0.0075048400000000005,
+      0.00754406,
+      0.007466839999999999,
+      0.007523439999999999,
+      0.00752866,
+      0.007488440000000001
     ]
   },
   "gpu_state": {
-    "source": "NVML 13.610.57.04 via nvml-wrapper 0.13",
-    "poll_interval_ms": 5.0,
+    "source": "NVML 13.620.70.10 via nvml-wrapper 0.13",
+    "poll_interval_ms": 10.973029,
     "max_sm_clock_mhz": 1965,
     "max_mem_clock_mhz": 3996,
     "power_limit_w": 1000.0,
@@ -221,148 +222,10 @@
     "rounds": {
       "gemm_bf16": [
         {
-          "polls": 10,
-          "wall_ms": 205.767171,
-          "sm_clock_mhz": {
-            "min": 1162.0,
-            "median": 1185.0,
-            "max": 1267.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": 1459.6887303232775,
-          "temperature_c": {
-            "min": 59.0,
-            "median": 59.0,
-            "max": 60.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 10
-          }
-        },
-        {
-          "polls": 10,
-          "wall_ms": 204.711632,
-          "sm_clock_mhz": {
-            "min": 1095.0,
-            "median": 1230.0,
-            "max": 1275.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": 960.2244390892293,
-          "temperature_c": {
-            "min": 59.0,
-            "median": 60.0,
-            "max": 60.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 10
-          }
-        },
-        {
           "polls": 11,
-          "wall_ms": 202.965643,
+          "wall_ms": 206.650483,
           "sm_clock_mhz": {
-            "min": 1095.0,
-            "median": 1245.0,
-            "max": 1245.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": 1064.941543959248,
-          "temperature_c": {
-            "min": 59.0,
-            "median": 60.0,
-            "max": 60.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 11
-          }
-        },
-        {
-          "polls": 10,
-          "wall_ms": 205.851258,
-          "sm_clock_mhz": {
-            "min": 1215.0,
-            "median": 1229.5,
-            "max": 1237.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": null,
-          "temperature_c": {
-            "min": 60.0,
-            "median": 60.0,
-            "max": 60.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 10
-          }
-        },
-        {
-          "polls": 10,
-          "wall_ms": 205.925609,
-          "sm_clock_mhz": {
-            "min": 1162.0,
-            "median": 1233.5,
-            "max": 1245.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": null,
-          "temperature_c": {
-            "min": 60.0,
-            "median": 60.0,
-            "max": 60.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 10
-          }
-        },
-        {
-          "polls": 11,
-          "wall_ms": 204.27835199999998,
-          "sm_clock_mhz": {
-            "min": 1147.0,
-            "median": 1147.0,
-            "max": 1252.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": null,
-          "temperature_c": {
-            "min": 60.0,
-            "median": 60.0,
-            "max": 60.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 11
-          }
-        },
-        {
-          "polls": 8,
-          "wall_ms": 206.467139,
-          "sm_clock_mhz": {
-            "min": 1132.0,
+            "min": 1252.0,
             "median": 1275.0,
             "max": 1275.0
           },
@@ -371,174 +234,298 @@
             "median": 3996.0,
             "max": 3996.0
           },
-          "power_w": 969.1786161283072,
           "temperature_c": {
-            "min": 60.0,
-            "median": 60.5,
-            "max": 61.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 8
-          }
-        }
-      ],
-      "gemm_fp16": [
-        {
-          "polls": 9,
-          "wall_ms": 195.52191399999998,
-          "sm_clock_mhz": {
-            "min": 1027.0,
-            "median": 1027.0,
-            "max": 1087.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": 1031.5370080545847,
-          "temperature_c": {
-            "min": 57.0,
-            "median": 57.0,
-            "max": 58.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 9
-          }
-        },
-        {
-          "polls": 10,
-          "wall_ms": 195.99391799999998,
-          "sm_clock_mhz": {
-            "min": 1020.0,
-            "median": 1042.5,
-            "max": 1087.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": 1067.7380605354883,
-          "temperature_c": {
-            "min": 58.0,
-            "median": 58.0,
-            "max": 58.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 10
-          }
-        },
-        {
-          "polls": 9,
-          "wall_ms": 195.569238,
-          "sm_clock_mhz": {
-            "min": 1020.0,
-            "median": 1065.0,
-            "max": 1065.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": null,
-          "temperature_c": {
-            "min": 58.0,
-            "median": 58.0,
-            "max": 58.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 9
-          }
-        },
-        {
-          "polls": 10,
-          "wall_ms": 195.948811,
-          "sm_clock_mhz": {
-            "min": 1057.0,
-            "median": 1072.0,
-            "max": 1080.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": null,
-          "temperature_c": {
-            "min": 58.0,
-            "median": 58.0,
-            "max": 58.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 10
-          }
-        },
-        {
-          "polls": 11,
-          "wall_ms": 198.59786,
-          "sm_clock_mhz": {
-            "min": 1042.0,
-            "median": 1042.0,
-            "max": 1080.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": null,
-          "temperature_c": {
-            "min": 58.0,
-            "median": 59.0,
-            "max": 59.0
+            "min": 56.0,
+            "median": 56.0,
+            "max": 57.0
           },
           "clock_limit_reasons": {
             "sw_power_cap": 11
           }
         },
         {
-          "polls": 10,
-          "wall_ms": 196.871482,
+          "polls": 8,
+          "wall_ms": 202.50966,
           "sm_clock_mhz": {
-            "min": 1042.0,
-            "median": 1065.0,
-            "max": 1065.0
+            "min": 1237.0,
+            "median": 1252.0,
+            "max": 1275.0
           },
           "mem_clock_mhz": {
             "min": 3996.0,
             "median": 3996.0,
             "max": 3996.0
           },
-          "power_w": 1064.727272852282,
           "temperature_c": {
-            "min": 58.0,
-            "median": 59.0,
-            "max": 59.0
+            "min": 57.0,
+            "median": 57.0,
+            "max": 57.0
           },
           "clock_limit_reasons": {
-            "sw_power_cap": 10
+            "sw_power_cap": 8
+          }
+        },
+        {
+          "polls": 12,
+          "wall_ms": 208.722759,
+          "sm_clock_mhz": {
+            "min": 1177.0,
+            "median": 1305.0,
+            "max": 1305.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 57.0,
+            "median": 57.0,
+            "max": 57.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 12
+          }
+        },
+        {
+          "polls": 11,
+          "wall_ms": 204.228663,
+          "sm_clock_mhz": {
+            "min": 1177.0,
+            "median": 1245.0,
+            "max": 1282.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 57.0,
+            "median": 57.0,
+            "max": 58.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 11
+          }
+        },
+        {
+          "polls": 19,
+          "wall_ms": 209.11516999999998,
+          "sm_clock_mhz": {
+            "min": 1245.0,
+            "median": 1245.0,
+            "max": 1245.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 57.0,
+            "median": 57.0,
+            "max": 57.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 19
+          }
+        },
+        {
+          "polls": 19,
+          "wall_ms": 209.146479,
+          "sm_clock_mhz": {
+            "min": 1245.0,
+            "median": 1245.0,
+            "max": 1245.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 57.0,
+            "median": 57.0,
+            "max": 57.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 19
+          }
+        },
+        {
+          "polls": 19,
+          "wall_ms": 209.133689,
+          "sm_clock_mhz": {
+            "min": 1245.0,
+            "median": 1245.0,
+            "max": 1245.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 57.0,
+            "median": 57.0,
+            "max": 57.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 19
+          }
+        }
+      ],
+      "gemm_fp16": [
+        {
+          "polls": 8,
+          "wall_ms": 187.739894,
+          "sm_clock_mhz": {
+            "min": 1027.0,
+            "median": 1027.0,
+            "max": 1177.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 55.0,
+            "median": 55.0,
+            "max": 56.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 8
+          }
+        },
+        {
+          "polls": 11,
+          "wall_ms": 186.74489499999999,
+          "sm_clock_mhz": {
+            "min": 1117.0,
+            "median": 1117.0,
+            "max": 1177.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 56.0,
+            "median": 56.0,
+            "max": 56.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 11
+          }
+        },
+        {
+          "polls": 11,
+          "wall_ms": 187.09456799999998,
+          "sm_clock_mhz": {
+            "min": 1162.0,
+            "median": 1162.0,
+            "max": 1162.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 56.0,
+            "median": 56.0,
+            "max": 56.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 11
           }
         },
         {
           "polls": 9,
-          "wall_ms": 195.467806,
+          "wall_ms": 185.884284,
           "sm_clock_mhz": {
-            "min": 1065.0,
-            "median": 1072.0,
-            "max": 1087.0
+            "min": 1072.0,
+            "median": 1117.0,
+            "max": 1117.0
           },
           "mem_clock_mhz": {
             "min": 3996.0,
             "median": 3996.0,
             "max": 3996.0
           },
-          "power_w": null,
           "temperature_c": {
-            "min": 59.0,
-            "median": 59.0,
-            "max": 59.0
+            "min": 56.0,
+            "median": 56.0,
+            "max": 57.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 9
+          }
+        },
+        {
+          "polls": 11,
+          "wall_ms": 189.784392,
+          "sm_clock_mhz": {
+            "min": 1072.0,
+            "median": 1192.0,
+            "max": 1192.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 57.0,
+            "median": 57.0,
+            "max": 57.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 11
+          }
+        },
+        {
+          "polls": 11,
+          "wall_ms": 187.321324,
+          "sm_clock_mhz": {
+            "min": 1110.0,
+            "median": 1125.0,
+            "max": 1125.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 57.0,
+            "median": 57.0,
+            "max": 57.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 11
+          }
+        },
+        {
+          "polls": 9,
+          "wall_ms": 187.03673,
+          "sm_clock_mhz": {
+            "min": 1170.0,
+            "median": 1170.0,
+            "max": 1207.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 57.0,
+            "median": 57.0,
+            "max": 57.0
           },
           "clock_limit_reasons": {
             "sw_power_cap": 9
@@ -547,8 +534,88 @@
       ],
       "gemm_fp32": [
         {
+          "polls": 20,
+          "wall_ms": 203.970522,
+          "sm_clock_mhz": {
+            "min": 1965.0,
+            "median": 1965.0,
+            "max": 1965.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 58.0,
+            "median": 59.0,
+            "max": 59.0
+          },
+          "clock_limit_reasons": {}
+        },
+        {
+          "polls": 18,
+          "wall_ms": 203.96658200000002,
+          "sm_clock_mhz": {
+            "min": 1965.0,
+            "median": 1965.0,
+            "max": 1965.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 59.0,
+            "median": 59.0,
+            "max": 59.0
+          },
+          "clock_limit_reasons": {}
+        },
+        {
+          "polls": 21,
+          "wall_ms": 203.969714,
+          "sm_clock_mhz": {
+            "min": 1965.0,
+            "median": 1965.0,
+            "max": 1965.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 59.0,
+            "median": 59.0,
+            "max": 59.0
+          },
+          "clock_limit_reasons": {}
+        },
+        {
+          "polls": 20,
+          "wall_ms": 203.972354,
+          "sm_clock_mhz": {
+            "min": 1965.0,
+            "median": 1965.0,
+            "max": 1965.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 59.0,
+            "median": 59.0,
+            "max": 59.0
+          },
+          "clock_limit_reasons": {}
+        },
+        {
           "polls": 19,
-          "wall_ms": 215.124776,
+          "wall_ms": 203.96410400000002,
           "sm_clock_mhz": {
             "min": 1965.0,
             "median": 1965.0,
@@ -559,17 +626,36 @@
             "median": 3996.0,
             "max": 3996.0
           },
-          "power_w": 859.2429946706609,
           "temperature_c": {
-            "min": 61.0,
-            "median": 61.0,
-            "max": 61.0
+            "min": 59.0,
+            "median": 59.0,
+            "max": 59.0
+          },
+          "clock_limit_reasons": {}
+        },
+        {
+          "polls": 21,
+          "wall_ms": 203.963674,
+          "sm_clock_mhz": {
+            "min": 1965.0,
+            "median": 1965.0,
+            "max": 1965.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 59.0,
+            "median": 59.0,
+            "max": 59.0
           },
           "clock_limit_reasons": {}
         },
         {
           "polls": 20,
-          "wall_ms": 215.12980000000002,
+          "wall_ms": 203.96669400000002,
           "sm_clock_mhz": {
             "min": 1965.0,
             "median": 1965.0,
@@ -580,254 +666,76 @@
             "median": 3996.0,
             "max": 3996.0
           },
-          "power_w": 864.2301553476021,
           "temperature_c": {
-            "min": 61.0,
-            "median": 61.0,
-            "max": 61.0
-          },
-          "clock_limit_reasons": {}
-        },
-        {
-          "polls": 19,
-          "wall_ms": 215.127184,
-          "sm_clock_mhz": {
-            "min": 1965.0,
-            "median": 1965.0,
-            "max": 1965.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": 968.0111258177495,
-          "temperature_c": {
-            "min": 61.0,
-            "median": 61.0,
-            "max": 61.0
-          },
-          "clock_limit_reasons": {}
-        },
-        {
-          "polls": 20,
-          "wall_ms": 215.13696,
-          "sm_clock_mhz": {
-            "min": 1965.0,
-            "median": 1965.0,
-            "max": 1965.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": 906.9995498678368,
-          "temperature_c": {
-            "min": 61.0,
-            "median": 61.0,
-            "max": 61.0
-          },
-          "clock_limit_reasons": {}
-        },
-        {
-          "polls": 20,
-          "wall_ms": 215.155181,
-          "sm_clock_mhz": {
-            "min": 1965.0,
-            "median": 1965.0,
-            "max": 1965.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": 842.6991810897991,
-          "temperature_c": {
-            "min": 61.0,
-            "median": 61.0,
-            "max": 61.0
-          },
-          "clock_limit_reasons": {}
-        },
-        {
-          "polls": 20,
-          "wall_ms": 215.164457,
-          "sm_clock_mhz": {
-            "min": 1965.0,
-            "median": 1965.0,
-            "max": 1965.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": 875.9421241988072,
-          "temperature_c": {
-            "min": 61.0,
-            "median": 61.0,
-            "max": 61.0
-          },
-          "clock_limit_reasons": {}
-        },
-        {
-          "polls": 20,
-          "wall_ms": 215.139546,
-          "sm_clock_mhz": {
-            "min": 1965.0,
-            "median": 1965.0,
-            "max": 1965.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": 879.7937667541705,
-          "temperature_c": {
-            "min": 61.0,
-            "median": 61.0,
-            "max": 61.0
+            "min": 59.0,
+            "median": 59.0,
+            "max": 59.0
           },
           "clock_limit_reasons": {}
         }
       ],
       "gemm_tf32": [
         {
-          "polls": 9,
-          "wall_ms": 200.408421,
-          "sm_clock_mhz": {
-            "min": 1282.0,
-            "median": 1282.0,
-            "max": 1305.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": 1178.1378535611564,
-          "temperature_c": {
-            "min": 60.0,
-            "median": 60.0,
-            "max": 60.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 9
-          }
-        },
-        {
-          "polls": 11,
-          "wall_ms": 200.24031300000001,
-          "sm_clock_mhz": {
-            "min": 1290.0,
-            "median": 1290.0,
-            "max": 1305.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": 987.2869259961957,
-          "temperature_c": {
-            "min": 60.0,
-            "median": 60.0,
-            "max": 60.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 11
-          }
-        },
-        {
           "polls": 10,
-          "wall_ms": 201.795353,
+          "wall_ms": 203.61699099999998,
           "sm_clock_mhz": {
-            "min": 1267.0,
-            "median": 1282.0,
-            "max": 1297.0
+            "min": 1312.0,
+            "median": 1319.5,
+            "max": 1327.0
           },
           "mem_clock_mhz": {
             "min": 3996.0,
             "median": 3996.0,
             "max": 3996.0
           },
-          "power_w": 857.1459797194918,
           "temperature_c": {
-            "min": 60.0,
-            "median": 60.0,
-            "max": 60.0
+            "min": 58.0,
+            "median": 58.0,
+            "max": 58.0
           },
           "clock_limit_reasons": {
             "sw_power_cap": 10
           }
         },
         {
-          "polls": 12,
-          "wall_ms": 201.35287399999999,
+          "polls": 13,
+          "wall_ms": 204.83089700000002,
           "sm_clock_mhz": {
-            "min": 1267.0,
-            "median": 1297.0,
-            "max": 1297.0
+            "min": 1312.0,
+            "median": 1312.0,
+            "max": 1320.0
           },
           "mem_clock_mhz": {
             "min": 3996.0,
             "median": 3996.0,
             "max": 3996.0
           },
-          "power_w": 1191.828088763064,
           "temperature_c": {
-            "min": 60.0,
-            "median": 60.0,
-            "max": 60.0
+            "min": 58.0,
+            "median": 58.0,
+            "max": 58.0
           },
           "clock_limit_reasons": {
-            "sw_power_cap": 12
-          }
-        },
-        {
-          "polls": 9,
-          "wall_ms": 200.13358,
-          "sm_clock_mhz": {
-            "min": 1267.0,
-            "median": 1297.0,
-            "max": 1297.0
-          },
-          "mem_clock_mhz": {
-            "min": 3996.0,
-            "median": 3996.0,
-            "max": 3996.0
-          },
-          "power_w": 1176.2074305210228,
-          "temperature_c": {
-            "min": 60.0,
-            "median": 61.0,
-            "max": 61.0
-          },
-          "clock_limit_reasons": {
-            "sw_power_cap": 9
+            "sw_power_cap": 13
           }
         },
         {
           "polls": 13,
-          "wall_ms": 201.428134,
+          "wall_ms": 204.313658,
           "sm_clock_mhz": {
-            "min": 1267.0,
-            "median": 1267.0,
-            "max": 1312.0
+            "min": 1297.0,
+            "median": 1297.0,
+            "max": 1327.0
           },
           "mem_clock_mhz": {
             "min": 3996.0,
             "median": 3996.0,
             "max": 3996.0
           },
-          "power_w": 882.3761823005926,
           "temperature_c": {
-            "min": 60.0,
-            "median": 61.0,
-            "max": 61.0
+            "min": 58.0,
+            "median": 58.0,
+            "max": 58.0
           },
           "clock_limit_reasons": {
             "sw_power_cap": 13
@@ -835,36 +743,107 @@
         },
         {
           "polls": 12,
-          "wall_ms": 200.847221,
+          "wall_ms": 204.539194,
           "sm_clock_mhz": {
-            "min": 1267.0,
-            "median": 1267.0,
-            "max": 1267.0
+            "min": 1320.0,
+            "median": 1323.5,
+            "max": 1327.0
           },
           "mem_clock_mhz": {
             "min": 3996.0,
             "median": 3996.0,
             "max": 3996.0
           },
-          "power_w": 1192.7025856582472,
           "temperature_c": {
-            "min": 61.0,
-            "median": 61.0,
-            "max": 61.0
+            "min": 58.0,
+            "median": 58.0,
+            "max": 58.0
           },
           "clock_limit_reasons": {
             "sw_power_cap": 12
           }
+        },
+        {
+          "polls": 12,
+          "wall_ms": 205.18938,
+          "sm_clock_mhz": {
+            "min": 1320.0,
+            "median": 1320.0,
+            "max": 1320.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 58.0,
+            "median": 58.0,
+            "max": 58.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 12
+          }
+        },
+        {
+          "polls": 12,
+          "wall_ms": 205.15324099999998,
+          "sm_clock_mhz": {
+            "min": 1312.0,
+            "median": 1323.5,
+            "max": 1327.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 58.0,
+            "median": 58.0,
+            "max": 58.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 12
+          }
+        },
+        {
+          "polls": 11,
+          "wall_ms": 204.123433,
+          "sm_clock_mhz": {
+            "min": 1312.0,
+            "median": 1320.0,
+            "max": 1327.0
+          },
+          "mem_clock_mhz": {
+            "min": 3996.0,
+            "median": 3996.0,
+            "max": 3996.0
+          },
+          "temperature_c": {
+            "min": 58.0,
+            "median": 58.0,
+            "max": 59.0
+          },
+          "clock_limit_reasons": {
+            "sw_power_cap": 11
+          }
         }
       ]
+    },
+    "power_w": {
+      "gemm_bf16": 993.4124692850875,
+      "gemm_fp16": 1004.8801587155355,
+      "gemm_fp32": 882.1931263100792,
+      "gemm_tf32": 983.6419205756409
     }
   },
-  "gemm_shapes":   {
-    "captured_at": "2026-10-13T00:34:38Z",
+  "gemm_shapes": {
+    "captured_at": "2026-12-25T16:59:06Z",
     "gpu_request": "B200:2",
-    "harness_commit": "not recorded",
+    "harness_commit": "1c9f66bba3ea210ca19b89ebb0bf428327134b13",
     "device_name": "NVIDIA B200",
-    "driver_version": "610.57.04",
+    "driver_version": "620.70.10",
     "cuda_version": "12.9",
     "library": "cuBLASLt 120901 (cublasLtGetVersion)",
     "pcie_gen": 5,
@@ -896,7 +875,7 @@
           "waves": 13.837838172912598
         },
         "workspace_limit_bytes": 33554432,
-        "tflops": 1312.8468145528068,
+        "tflops": 1283.8117914044115,
         "check": {
           "sampled": 256,
           "max_abs_error": 0.030102309116045944,
@@ -931,7 +910,7 @@
           "waves": 13.837838172912598
         },
         "workspace_limit_bytes": 33554432,
-        "tflops": 1393.8868714759471,
+        "tflops": 1341.17507877543,
         "check": {
           "sampled": 256,
           "max_abs_error": 0.20705597719643265,
@@ -966,7 +945,7 @@
           "waves": 24.216217041015625
         },
         "workspace_limit_bytes": 33554432,
-        "tflops": 1302.0109364791624,
+        "tflops": 1260.5621235468639,
         "check": {
           "sampled": 256,
           "max_abs_error": 0.021753906934463885,
@@ -1001,10 +980,10 @@
           "waves": 24.216217041015625
         },
         "workspace_limit_bytes": 33554432,
-        "tflops": 1375.1468759415927,
+        "tflops": 1352.2416542677624,
         "check": {
           "sampled": 256,
-          "max_abs_error": 0.239717919845134,
+          "max_abs_error": 0.23971791984513402,
           "rtol": 0.08,
           "atol": 1.0,
           "passed": true
@@ -1036,10 +1015,10 @@
           "waves": 0.8648648858070374
         },
         "workspace_limit_bytes": 33554432,
-        "tflops": 45.14901775282359,
+        "tflops": 43.83244943839696,
         "check": {
           "sampled": 256,
-          "max_abs_error": 0.030292267855656977,
+          "max_abs_error": 0.030292267855656974,
           "rtol": 0.03,
           "atol": 0.25,
           "passed": true
@@ -1071,7 +1050,7 @@
           "waves": 0.8648648858070374
         },
         "workspace_limit_bytes": 33554432,
-        "tflops": 45.139404992651095,
+        "tflops": 43.86114168609613,
         "check": {
           "sampled": 256,
           "max_abs_error": 0.24894433794543147,
@@ -1106,7 +1085,7 @@
           "waves": 0.8648648858070374
         },
         "workspace_limit_bytes": 33554432,
-        "tflops": 331.8758533253305,
+        "tflops": 317.6990248200364,
         "check": {
           "sampled": 256,
           "max_abs_error": 0.02983314079028787,
@@ -1141,7 +1120,7 @@
           "waves": 0.8648648858070374
         },
         "workspace_limit_bytes": 33554432,
-        "tflops": 335.8523474549614,
+        "tflops": 320.9497212071489,
         "check": {
           "sampled": 256,
           "max_abs_error": 0.23378808982670307,
@@ -1176,7 +1155,7 @@
           "waves": 13.837838172912598
         },
         "workspace_limit_bytes": 33554432,
-        "tflops": 166.70131558510542,
+        "tflops": 167.26026082058212,
         "check": {
           "sampled": 256,
           "max_abs_error": 0.030363578764081467,
@@ -1211,10 +1190,10 @@
           "waves": 13.837838172912598
         },
         "workspace_limit_bytes": 33554432,
-        "tflops": 168.49258246788497,
+        "tflops": 169.51909496613337,
         "check": {
           "sampled": 256,
-          "max_abs_error": 0.24836565041914585,
+          "max_abs_error": 0.24836565041914582,
           "rtol": 0.08,
           "atol": 1.0,
           "passed": true
@@ -1235,99 +1214,99 @@
     },
     "samples_ms": {
       "gemm_shape_decode-m64_bf16": [
-        0.02553086351390621,
-        0.025588473104271273,
-        0.02556021974656345,
-        0.025559669317201127,
-        0.025579293232891577,
-        0.025576520923832256,
-        0.02558209376909768
+        0.02671220625689212,
+        0.026793270799856043,
+        0.026746999983373095,
+        0.026780563871987847,
+        0.02678830535566023,
+        0.026764112957293525,
+        0.026762979495137434
       ],
       "gemm_shape_decode-m64_fp16": [
-        0.025842855513031695,
-        0.025883443645563525,
-        0.02588455643669268,
-        0.02587943184876211,
-        0.025882975534166023,
-        0.025880793067431167,
-        0.025885055344892653
+        0.02703796335813699,
+        0.027078636493953295,
+        0.02702830200364996,
+        0.027034270620889585,
+        0.0270620987154823,
+        0.02704450677824511,
+        0.02701556725670372
       ],
       "gemm_shape_decode-m8_bf16": [
-        0.02378917649414306,
-        0.023784425470735733,
-        0.02378723920208541,
-        0.023787187870499975,
-        0.02378666885113615,
-        0.023788575724476502,
-        0.02378789700684689
+        0.024480480505603742,
+        0.024476655697440404,
+        0.024480528652735707,
+        0.02448599046338587,
+        0.024483078524844597,
+        0.024476663400981518,
+        0.02447577171609752
       ],
       "gemm_shape_decode-m8_fp16": [
-        0.02378217461736139,
-        0.023783638102569712,
-        0.023780165425804207,
-        0.02378051841767323,
-        0.023777673494015335,
-        0.023789228730549342,
-        0.023784742871716544
+        0.024475953415656847,
+        0.024490084070422285,
+        0.024499275274164452,
+        0.024496505163578854,
+        0.024498923698065025,
+        0.024491136866983756,
+        0.024497075025937818
       ],
       "gemm_shape_prefill_bf16": [
-        1.3937648616424978,
-        1.3992685814426369,
-        1.3992289712984267,
-        1.3992012755511558,
-        1.3992192516588184,
-        1.3992289712984267,
-        1.4015589674858198
+        1.419731513603584,
+        1.4253560312978037,
+        1.4245305628209681,
+        1.4229300972465035,
+        1.4205726676887565,
+        1.4252460186298077,
+        1.4211076856493117
       ],
       "gemm_shape_prefill_fp16": [
-        1.4580139599258093,
-        1.4779466587862522,
-        1.4790123589604878,
-        1.477825796003822,
-        1.476540325356902,
-        1.4763678681078574,
-        1.4803598527428057
+        1.4966504132306133,
+        1.539988425925926,
+        1.5190419514973958,
+        1.5297585946542245,
+        1.5264185022424768,
+        1.5283417878327545,
+        1.5121576379846644
       ],
       "gemm_shape_square-k8191_bf16": [
-        6.524782242313508,
-        6.5251666653540825,
-        6.5252975956086186,
-        6.524710378339214,
-        6.5243820682648686,
-        6.5247472947643645,
-        6.5249116959110385
+        6.4847505630985385,
+        6.485253118699597,
+        6.485720726751512,
+        6.485333842615927,
+        6.485271823021673,
+        6.485124157321069,
+        6.4858580558530745
       ],
       "gemm_shape_square-k8191_fp16": [
-        6.59398921843498,
-        6.594413511214718,
-        6.59528572328629,
-        6.5949367400138605,
-        6.5949328022618445,
-        6.5947861209992436,
-        6.5948934247416835
+        6.5728548111454135,
+        6.573568036479335,
+        6.572735201927923,
+        6.57276375063004,
+        6.573224467615927,
+        6.572947840536794,
+        6.572759812878024
       ],
       "gemm_shape_square_bf16": [
-        0.7850464465571385,
-        0.7959831686580883,
-        0.7944894828048407,
-        0.7862281948912377,
-        0.7859369614545036,
-        0.794126922009038,
-        0.7888098024854473
+        0.8254967853115194,
+        0.8198121521762225,
+        0.8283102123308381,
+        0.8071258417233264,
+        0.8111735068604538,
+        0.8221336588201164,
+        0.7880475032279681
       ],
       "gemm_shape_square_fp16": [
-        0.8354413350423177,
-        0.8340057373046875,
-        0.8390668233235677,
-        0.8487037022908529,
-        0.8332206726074218,
-        0.8375018437703451,
-        0.8414459864298502
+        0.850908231334526,
+        0.8653937588218882,
+        0.8564430044478729,
+        0.8649549083549435,
+        0.8542972853203782,
+        0.8459741928998161,
+        0.8780439360802915
       ]
     },
     "gpu_state": {
-      "source": "NVML 13.610.57.04 via nvml-wrapper 0.13",
-      "poll_interval_ms": 5.0,
+      "source": "NVML 13.620.70.10 via nvml-wrapper 0.13",
+      "poll_interval_ms": 10.5491425,
       "max_sm_clock_mhz": 1965,
       "max_mem_clock_mhz": 3996,
       "power_limit_w": 1000.0,
@@ -1336,324 +1315,310 @@
       "rounds": {
         "gemm_shape_decode-m64_bf16": [
           {
-            "polls": 11,
-            "wall_ms": 193.231252,
+            "polls": 17,
+            "wall_ms": 194.560827,
             "sm_clock_mhz": {
-              "min": 1822.0,
-              "median": 1822.0,
-              "max": 1860.0
+              "min": 1665.0,
+              "median": 1747.0,
+              "max": 1747.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 1018.8613502244106,
             "temperature_c": {
-              "min": 58.0,
-              "median": 58.0,
-              "max": 58.0
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
             },
             "clock_limit_reasons": {
-              "sw_power_cap": 11
+              "sw_power_cap": 17
             }
           },
           {
-            "polls": 12,
-            "wall_ms": 193.666423,
+            "polls": 16,
+            "wall_ms": 195.149856,
             "sm_clock_mhz": {
-              "min": 1792.0,
-              "median": 1796.0,
-              "max": 1822.0
+              "min": 1665.0,
+              "median": 1665.0,
+              "max": 1665.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 897.1883276205364,
             "temperature_c": {
-              "min": 58.0,
-              "median": 58.0,
-              "max": 58.0
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
             },
             "clock_limit_reasons": {
-              "sw_power_cap": 12
+              "sw_power_cap": 16
+            }
+          },
+          {
+            "polls": 17,
+            "wall_ms": 194.813184,
+            "sm_clock_mhz": {
+              "min": 1665.0,
+              "median": 1672.0,
+              "max": 1672.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 17
             }
           },
           {
             "polls": 14,
-            "wall_ms": 193.454174,
+            "wall_ms": 195.056718,
             "sm_clock_mhz": {
-              "min": 1800.0,
-              "median": 1800.0,
-              "max": 1807.0
+              "min": 1665.0,
+              "median": 1665.0,
+              "max": 1672.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 996.0165840923996,
             "temperature_c": {
-              "min": 58.0,
-              "median": 58.0,
-              "max": 58.0
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
             },
             "clock_limit_reasons": {
               "sw_power_cap": 14
             }
           },
           {
-            "polls": 15,
-            "wall_ms": 193.45186,
+            "polls": 18,
+            "wall_ms": 195.112488,
             "sm_clock_mhz": {
-              "min": 1800.0,
-              "median": 1807.0,
-              "max": 1807.0
+              "min": 1665.0,
+              "median": 1665.0,
+              "max": 1665.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 994.2912166337012,
             "temperature_c": {
-              "min": 58.0,
-              "median": 58.0,
-              "max": 58.0
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 18
+            }
+          },
+          {
+            "polls": 15,
+            "wall_ms": 194.937122,
+            "sm_clock_mhz": {
+              "min": 1665.0,
+              "median": 1665.0,
+              "max": 1665.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
             },
             "clock_limit_reasons": {
               "sw_power_cap": 15
             }
           },
           {
-            "polls": 15,
-            "wall_ms": 193.598202,
+            "polls": 16,
+            "wall_ms": 194.929048,
             "sm_clock_mhz": {
-              "min": 1800.0,
-              "median": 1800.0,
-              "max": 1807.0
+              "min": 1665.0,
+              "median": 1665.0,
+              "max": 1672.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 1118.0747317293512,
             "temperature_c": {
-              "min": 58.0,
-              "median": 58.0,
-              "max": 58.0
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
             },
             "clock_limit_reasons": {
-              "sw_power_cap": 15
-            }
-          },
-          {
-            "polls": 13,
-            "wall_ms": 193.578268,
-            "sm_clock_mhz": {
-              "min": 1800.0,
-              "median": 1800.0,
-              "max": 1800.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": null,
-            "temperature_c": {
-              "min": 58.0,
-              "median": 58.0,
-              "max": 58.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 13
-            }
-          },
-          {
-            "polls": 14,
-            "wall_ms": 193.617703,
-            "sm_clock_mhz": {
-              "min": 1800.0,
-              "median": 1800.0,
-              "max": 1800.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": null,
-            "temperature_c": {
-              "min": 58.0,
-              "median": 58.0,
-              "max": 58.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 14
+              "sw_power_cap": 16
             }
           }
         ],
         "gemm_shape_decode-m64_fp16": [
           {
-            "polls": 9,
-            "wall_ms": 192.077851,
+            "polls": 15,
+            "wall_ms": 194.52786,
             "sm_clock_mhz": {
-              "min": 1702.0,
-              "median": 1762.0,
-              "max": 1792.0
+              "min": 1575.0,
+              "median": 1575.0,
+              "max": 1642.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 1008.2487735703048,
             "temperature_c": {
-              "min": 57.0,
-              "median": 57.0,
-              "max": 57.0
+              "min": 58.0,
+              "median": 59.0,
+              "max": 59.0
             },
             "clock_limit_reasons": {
-              "sw_power_cap": 9
+              "sw_power_cap": 15
             }
           },
           {
-            "polls": 11,
-            "wall_ms": 192.379553,
+            "polls": 17,
+            "wall_ms": 194.82102400000002,
             "sm_clock_mhz": {
-              "min": 1702.0,
-              "median": 1702.0,
-              "max": 1710.0
+              "min": 1575.0,
+              "median": 1575.0,
+              "max": 1575.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 1024.1284032050232,
             "temperature_c": {
-              "min": 57.0,
-              "median": 57.0,
-              "max": 57.0
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
             },
             "clock_limit_reasons": {
-              "sw_power_cap": 11
+              "sw_power_cap": 17
             }
           },
           {
-            "polls": 14,
-            "wall_ms": 192.390236,
+            "polls": 17,
+            "wall_ms": 194.45778099999998,
             "sm_clock_mhz": {
-              "min": 1702.0,
-              "median": 1710.0,
-              "max": 1710.0
+              "min": 1575.0,
+              "median": 1575.0,
+              "max": 1582.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 893.1024117146717,
             "temperature_c": {
-              "min": 57.0,
-              "median": 57.0,
-              "max": 57.0
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
             },
             "clock_limit_reasons": {
-              "sw_power_cap": 14
+              "sw_power_cap": 17
             }
           },
           {
-            "polls": 10,
-            "wall_ms": 192.353919,
+            "polls": 15,
+            "wall_ms": 194.49974,
             "sm_clock_mhz": {
-              "min": 1710.0,
-              "median": 1710.0,
-              "max": 1717.0
+              "min": 1582.0,
+              "median": 1582.0,
+              "max": 1582.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 926.1940899643744,
             "temperature_c": {
-              "min": 57.0,
-              "median": 57.5,
-              "max": 58.0
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
             },
             "clock_limit_reasons": {
-              "sw_power_cap": 10
+              "sw_power_cap": 15
+            }
+          },
+          {
+            "polls": 17,
+            "wall_ms": 194.700006,
+            "sm_clock_mhz": {
+              "min": 1575.0,
+              "median": 1575.0,
+              "max": 1582.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 17
+            }
+          },
+          {
+            "polls": 16,
+            "wall_ms": 194.571728,
+            "sm_clock_mhz": {
+              "min": 1575.0,
+              "median": 1582.0,
+              "max": 1582.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 16
             }
           },
           {
             "polls": 13,
-            "wall_ms": 192.376428,
+            "wall_ms": 194.361693,
             "sm_clock_mhz": {
-              "min": 1710.0,
-              "median": 1710.0,
-              "max": 1710.0
+              "min": 1575.0,
+              "median": 1582.0,
+              "max": 1582.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 978.6123613486508,
             "temperature_c": {
-              "min": 58.0,
-              "median": 58.0,
-              "max": 58.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 13
-            }
-          },
-          {
-            "polls": 13,
-            "wall_ms": 192.361677,
-            "sm_clock_mhz": {
-              "min": 1710.0,
-              "median": 1717.0,
-              "max": 1717.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1152.1005671651744,
-            "temperature_c": {
-              "min": 58.0,
-              "median": 58.0,
-              "max": 58.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 13
-            }
-          },
-          {
-            "polls": 13,
-            "wall_ms": 192.394921,
-            "sm_clock_mhz": {
-              "min": 1710.0,
-              "median": 1710.0,
-              "max": 1710.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1039.648120194479,
-            "temperature_c": {
-              "min": 58.0,
-              "median": 58.0,
-              "max": 58.0
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
             },
             "clock_limit_reasons": {
               "sw_power_cap": 13
@@ -1662,8 +1627,8 @@
         ],
         "gemm_shape_decode-m8_bf16": [
           {
-            "polls": 11,
-            "wall_ms": 190.944943,
+            "polls": 17,
+            "wall_ms": 193.97219600000003,
             "sm_clock_mhz": {
               "min": 1965.0,
               "median": 1965.0,
@@ -1674,17 +1639,16 @@
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 1090.930617485025,
             "temperature_c": {
-              "min": 53.0,
-              "median": 54.0,
-              "max": 54.0
+              "min": 56.0,
+              "median": 57.0,
+              "max": 57.0
             },
             "clock_limit_reasons": {}
           },
           {
-            "polls": 14,
-            "wall_ms": 190.910292,
+            "polls": 17,
+            "wall_ms": 193.943276,
             "sm_clock_mhz": {
               "min": 1965.0,
               "median": 1965.0,
@@ -1695,17 +1659,16 @@
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 963.5210932880192,
             "temperature_c": {
-              "min": 54.0,
-              "median": 54.0,
-              "max": 54.0
+              "min": 57.0,
+              "median": 57.0,
+              "max": 57.0
             },
             "clock_limit_reasons": {}
           },
           {
-            "polls": 13,
-            "wall_ms": 190.93265,
+            "polls": 20,
+            "wall_ms": 193.975464,
             "sm_clock_mhz": {
               "min": 1965.0,
               "median": 1965.0,
@@ -1716,17 +1679,16 @@
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": null,
             "temperature_c": {
-              "min": 54.0,
-              "median": 54.0,
-              "max": 54.0
+              "min": 57.0,
+              "median": 57.0,
+              "max": 57.0
             },
             "clock_limit_reasons": {}
           },
           {
-            "polls": 10,
-            "wall_ms": 190.928944,
+            "polls": 17,
+            "wall_ms": 194.016531,
             "sm_clock_mhz": {
               "min": 1965.0,
               "median": 1965.0,
@@ -1737,17 +1699,16 @@
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": null,
             "temperature_c": {
-              "min": 54.0,
-              "median": 54.0,
-              "max": 54.0
+              "min": 57.0,
+              "median": 57.0,
+              "max": 57.0
             },
             "clock_limit_reasons": {}
           },
           {
-            "polls": 12,
-            "wall_ms": 190.925133,
+            "polls": 16,
+            "wall_ms": 193.99369199999998,
             "sm_clock_mhz": {
               "min": 1965.0,
               "median": 1965.0,
@@ -1758,17 +1719,16 @@
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": null,
             "temperature_c": {
-              "min": 54.0,
-              "median": 54.0,
-              "max": 54.0
+              "min": 57.0,
+              "median": 57.0,
+              "max": 57.0
             },
             "clock_limit_reasons": {}
           },
           {
-            "polls": 11,
-            "wall_ms": 190.943877,
+            "polls": 16,
+            "wall_ms": 193.942573,
             "sm_clock_mhz": {
               "min": 1965.0,
               "median": 1965.0,
@@ -1779,17 +1739,16 @@
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 837.0420086765845,
             "temperature_c": {
-              "min": 54.0,
-              "median": 54.0,
-              "max": 54.0
+              "min": 57.0,
+              "median": 57.0,
+              "max": 57.0
             },
             "clock_limit_reasons": {}
           },
           {
-            "polls": 12,
-            "wall_ms": 190.938067,
+            "polls": 17,
+            "wall_ms": 193.937564,
             "sm_clock_mhz": {
               "min": 1965.0,
               "median": 1965.0,
@@ -1800,145 +1759,18 @@
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 849.0507015858974,
             "temperature_c": {
-              "min": 54.0,
-              "median": 54.0,
-              "max": 54.0
+              "min": 57.0,
+              "median": 57.0,
+              "max": 57.0
             },
             "clock_limit_reasons": {}
           }
         ],
         "gemm_shape_decode-m8_fp16": [
           {
-            "polls": 11,
-            "wall_ms": 190.199721,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 852.022966873521,
-            "temperature_c": {
-              "min": 53.0,
-              "median": 53.0,
-              "max": 54.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 11,
-            "wall_ms": 190.213674,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 871.5348548611776,
-            "temperature_c": {
-              "min": 54.0,
-              "median": 54.0,
-              "max": 54.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 12,
-            "wall_ms": 190.186045,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 999.6101317349346,
-            "temperature_c": {
-              "min": 54.0,
-              "median": 54.0,
-              "max": 54.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 14,
-            "wall_ms": 190.18789,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 906.8547756676402,
-            "temperature_c": {
-              "min": 54.0,
-              "median": 54.0,
-              "max": 54.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 13,
-            "wall_ms": 190.163968,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 890.5436527137424,
-            "temperature_c": {
-              "min": 54.0,
-              "median": 54.0,
-              "max": 54.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 14,
-            "wall_ms": 190.254946,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 886.1016303930771,
-            "temperature_c": {
-              "min": 54.0,
-              "median": 54.0,
-              "max": 54.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
             "polls": 16,
-            "wall_ms": 190.222007,
+            "wall_ms": 193.350995,
             "sm_clock_mhz": {
               "min": 1965.0,
               "median": 1965.0,
@@ -1949,149 +1781,782 @@
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 904.345663266888,
             "temperature_c": {
-              "min": 54.0,
-              "median": 54.0,
-              "max": 54.0
+              "min": 56.0,
+              "median": 56.0,
+              "max": 57.0
             },
             "clock_limit_reasons": {}
+          },
+          {
+            "polls": 15,
+            "wall_ms": 193.461713,
+            "sm_clock_mhz": {
+              "min": 1957.0,
+              "median": 1957.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 57.0,
+              "median": 57.0,
+              "max": 57.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 3
+            }
+          },
+          {
+            "polls": 17,
+            "wall_ms": 193.532701,
+            "sm_clock_mhz": {
+              "min": 1942.0,
+              "median": 1942.0,
+              "max": 1957.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 57.0,
+              "median": 57.0,
+              "max": 57.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 17
+            }
+          },
+          {
+            "polls": 17,
+            "wall_ms": 193.511072,
+            "sm_clock_mhz": {
+              "min": 1942.0,
+              "median": 1942.0,
+              "max": 1942.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 57.0,
+              "median": 57.0,
+              "max": 57.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 17
+            }
+          },
+          {
+            "polls": 14,
+            "wall_ms": 193.531282,
+            "sm_clock_mhz": {
+              "min": 1942.0,
+              "median": 1942.0,
+              "max": 1942.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 57.0,
+              "median": 57.0,
+              "max": 57.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 14
+            }
+          },
+          {
+            "polls": 18,
+            "wall_ms": 193.468224,
+            "sm_clock_mhz": {
+              "min": 1942.0,
+              "median": 1942.0,
+              "max": 1942.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 57.0,
+              "median": 57.0,
+              "max": 57.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 18
+            }
+          },
+          {
+            "polls": 14,
+            "wall_ms": 193.515354,
+            "sm_clock_mhz": {
+              "min": 1942.0,
+              "median": 1957.0,
+              "max": 1957.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 57.0,
+              "median": 57.0,
+              "max": 57.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 14
+            }
           }
         ],
         "gemm_shape_prefill_bf16": [
           {
-            "polls": 10,
-            "wall_ms": 203.5026,
+            "polls": 13,
+            "wall_ms": 203.034846,
             "sm_clock_mhz": {
-              "min": 1282.0,
-              "median": 1297.0,
-              "max": 1297.0
+              "min": 1215.0,
+              "median": 1245.0,
+              "max": 1245.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 1237.4221492968345,
             "temperature_c": {
-              "min": 59.0,
-              "median": 60.0,
-              "max": 60.0
+              "min": 61.0,
+              "median": 61.0,
+              "max": 61.0
             },
             "clock_limit_reasons": {
-              "sw_power_cap": 10
+              "sw_power_cap": 13
+            }
+          },
+          {
+            "polls": 13,
+            "wall_ms": 203.837139,
+            "sm_clock_mhz": {
+              "min": 1222.0,
+              "median": 1237.0,
+              "max": 1237.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 61.0,
+              "median": 62.0,
+              "max": 62.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 13
             }
           },
           {
             "polls": 12,
-            "wall_ms": 204.305076,
+            "wall_ms": 203.718651,
             "sm_clock_mhz": {
-              "min": 1282.0,
-              "median": 1282.0,
-              "max": 1282.0
+              "min": 1222.0,
+              "median": 1237.0,
+              "max": 1237.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 1233.4278748898228,
             "temperature_c": {
-              "min": 60.0,
-              "median": 60.0,
-              "max": 60.0
+              "min": 62.0,
+              "median": 62.0,
+              "max": 62.0
             },
             "clock_limit_reasons": {
               "sw_power_cap": 12
             }
           },
           {
-            "polls": 9,
-            "wall_ms": 204.29888,
+            "polls": 12,
+            "wall_ms": 203.49023499999998,
             "sm_clock_mhz": {
-              "min": 1282.0,
-              "median": 1282.0,
-              "max": 1282.0
+              "min": 1207.0,
+              "median": 1218.5,
+              "max": 1245.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": null,
+            "temperature_c": {
+              "min": 62.0,
+              "median": 62.0,
+              "max": 62.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 12
+            }
+          },
+          {
+            "polls": 12,
+            "wall_ms": 203.15325,
+            "sm_clock_mhz": {
+              "min": 1237.0,
+              "median": 1245.0,
+              "max": 1245.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 62.0,
+              "median": 62.0,
+              "max": 62.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 12
+            }
+          },
+          {
+            "polls": 12,
+            "wall_ms": 203.822736,
+            "sm_clock_mhz": {
+              "min": 1230.0,
+              "median": 1237.0,
+              "max": 1237.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 62.0,
+              "median": 62.0,
+              "max": 62.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 12
+            }
+          },
+          {
+            "polls": 13,
+            "wall_ms": 203.229568,
+            "sm_clock_mhz": {
+              "min": 1230.0,
+              "median": 1237.0,
+              "max": 1245.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 62.0,
+              "median": 62.0,
+              "max": 62.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 13
+            }
+          }
+        ],
+        "gemm_shape_prefill_fp16": [
+          {
+            "polls": 9,
+            "wall_ms": 202.062005,
+            "sm_clock_mhz": {
+              "min": 1087.0,
+              "median": 1095.0,
+              "max": 1110.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
             "temperature_c": {
               "min": 60.0,
-              "median": 60.0,
-              "max": 60.0
+              "median": 61.0,
+              "max": 61.0
             },
             "clock_limit_reasons": {
               "sw_power_cap": 9
             }
           },
           {
-            "polls": 11,
-            "wall_ms": 204.295535,
+            "polls": 12,
+            "wall_ms": 207.910292,
             "sm_clock_mhz": {
-              "min": 1282.0,
-              "median": 1282.0,
-              "max": 1282.0
+              "min": 1050.0,
+              "median": 1080.0,
+              "max": 1087.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 885.5681896577557,
             "temperature_c": {
-              "min": 60.0,
-              "median": 60.0,
-              "max": 60.0
+              "min": 61.0,
+              "median": 61.0,
+              "max": 61.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 12
+            }
+          },
+          {
+            "polls": 11,
+            "wall_ms": 205.08574199999998,
+            "sm_clock_mhz": {
+              "min": 1057.0,
+              "median": 1057.0,
+              "max": 1087.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 61.0,
+              "median": 61.0,
+              "max": 61.0
             },
             "clock_limit_reasons": {
               "sw_power_cap": 11
             }
           },
           {
-            "polls": 11,
-            "wall_ms": 204.298848,
+            "polls": 9,
+            "wall_ms": 206.528072,
             "sm_clock_mhz": {
-              "min": 1282.0,
-              "median": 1282.0,
-              "max": 1282.0
+              "min": 1080.0,
+              "median": 1095.0,
+              "max": 1095.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": null,
+            "temperature_c": {
+              "min": 61.0,
+              "median": 61.0,
+              "max": 61.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 9
+            }
+          },
+          {
+            "polls": 12,
+            "wall_ms": 206.077912,
+            "sm_clock_mhz": {
+              "min": 1057.0,
+              "median": 1080.0,
+              "max": 1095.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 61.0,
+              "median": 61.0,
+              "max": 61.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 12
+            }
+          },
+          {
+            "polls": 12,
+            "wall_ms": 206.33770800000002,
+            "sm_clock_mhz": {
+              "min": 1057.0,
+              "median": 1072.0,
+              "max": 1072.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 61.0,
+              "median": 61.0,
+              "max": 61.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 12
+            }
+          },
+          {
+            "polls": 13,
+            "wall_ms": 204.153523,
+            "sm_clock_mhz": {
+              "min": 1072.0,
+              "median": 1102.0,
+              "max": 1102.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 61.0,
+              "median": 62.0,
+              "max": 62.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 13
+            }
+          }
+        ],
+        "gemm_shape_square-k8191_bf16": [
+          {
+            "polls": 19,
+            "wall_ms": 201.039698,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          },
+          {
+            "polls": 20,
+            "wall_ms": 201.052937,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          },
+          {
+            "polls": 21,
+            "wall_ms": 201.06728700000002,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          },
+          {
+            "polls": 20,
+            "wall_ms": 201.061286,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          },
+          {
+            "polls": 20,
+            "wall_ms": 201.058487,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          },
+          {
+            "polls": 20,
+            "wall_ms": 201.049527,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          },
+          {
+            "polls": 20,
+            "wall_ms": 201.07386599999998,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          }
+        ],
+        "gemm_shape_square-k8191_fp16": [
+          {
+            "polls": 21,
+            "wall_ms": 203.770624,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          },
+          {
+            "polls": 19,
+            "wall_ms": 203.79121999999998,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          },
+          {
+            "polls": 21,
+            "wall_ms": 203.765079,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          },
+          {
+            "polls": 20,
+            "wall_ms": 203.766649,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          },
+          {
+            "polls": 20,
+            "wall_ms": 203.78002800000002,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          },
+          {
+            "polls": 21,
+            "wall_ms": 203.771579,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          },
+          {
+            "polls": 20,
+            "wall_ms": 203.76576,
+            "sm_clock_mhz": {
+              "min": 1965.0,
+              "median": 1965.0,
+              "max": 1965.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 59.0,
+              "median": 59.0,
+              "max": 59.0
+            },
+            "clock_limit_reasons": {}
+          }
+        ],
+        "gemm_shape_square_bf16": [
+          {
+            "polls": 13,
+            "wall_ms": 197.307331,
+            "sm_clock_mhz": {
+              "min": 1162.0,
+              "median": 1237.0,
+              "max": 1245.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
             "temperature_c": {
               "min": 60.0,
               "median": 60.0,
               "max": 60.0
             },
             "clock_limit_reasons": {
-              "sw_power_cap": 11
+              "sw_power_cap": 13
             }
           },
           {
             "polls": 10,
-            "wall_ms": 204.30046700000003,
+            "wall_ms": 195.946619,
             "sm_clock_mhz": {
-              "min": 1282.0,
-              "median": 1282.0,
-              "max": 1282.0
+              "min": 1177.0,
+              "median": 1237.0,
+              "max": 1237.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 1063.187620615025,
             "temperature_c": {
               "min": 60.0,
               "median": 60.0,
-              "max": 61.0
+              "max": 60.0
             },
             "clock_limit_reasons": {
               "sw_power_cap": 10
@@ -2099,18 +2564,17 @@
           },
           {
             "polls": 11,
-            "wall_ms": 204.640053,
+            "wall_ms": 197.977586,
             "sm_clock_mhz": {
-              "min": 1282.0,
-              "median": 1282.0,
-              "max": 1282.0
+              "min": 1237.0,
+              "median": 1275.0,
+              "max": 1275.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 1409.6628429550228,
             "temperature_c": {
               "min": 60.0,
               "median": 61.0,
@@ -2119,731 +2583,13 @@
             "clock_limit_reasons": {
               "sw_power_cap": 11
             }
-          }
-        ],
-        "gemm_shape_prefill_fp16": [
-          {
-            "polls": 8,
-            "wall_ms": 202.677213,
-            "sm_clock_mhz": {
-              "min": 1140.0,
-              "median": 1188.5,
-              "max": 1200.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1358.7124600159784,
-            "temperature_c": {
-              "min": 59.0,
-              "median": 59.0,
-              "max": 59.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 8
-            }
-          },
-          {
-            "polls": 9,
-            "wall_ms": 205.445782,
-            "sm_clock_mhz": {
-              "min": 1162.0,
-              "median": 1162.0,
-              "max": 1177.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 961.7793768261188,
-            "temperature_c": {
-              "min": 59.0,
-              "median": 59.0,
-              "max": 59.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 9
-            }
           },
           {
             "polls": 11,
-            "wall_ms": 205.593699,
+            "wall_ms": 192.91507199999998,
             "sm_clock_mhz": {
-              "min": 1140.0,
-              "median": 1170.0,
-              "max": 1177.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 869.0979207119307,
-            "temperature_c": {
-              "min": 60.0,
-              "median": 60.0,
-              "max": 60.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 11
-            }
-          },
-          {
-            "polls": 11,
-            "wall_ms": 205.429109,
-            "sm_clock_mhz": {
-              "min": 1170.0,
-              "median": 1177.0,
-              "max": 1177.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": null,
-            "temperature_c": {
-              "min": 60.0,
-              "median": 60.0,
-              "max": 60.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 11
-            }
-          },
-          {
-            "polls": 10,
-            "wall_ms": 205.249963,
-            "sm_clock_mhz": {
-              "min": 1140.0,
-              "median": 1177.0,
-              "max": 1177.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1220.2151141175857,
-            "temperature_c": {
-              "min": 60.0,
-              "median": 60.0,
-              "max": 60.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 10
-            }
-          },
-          {
-            "polls": 11,
-            "wall_ms": 205.2266,
-            "sm_clock_mhz": {
-              "min": 1140.0,
-              "median": 1177.0,
-              "max": 1177.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": null,
-            "temperature_c": {
-              "min": 60.0,
-              "median": 60.0,
-              "max": 60.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 11
-            }
-          },
-          {
-            "polls": 11,
-            "wall_ms": 205.782625,
-            "sm_clock_mhz": {
-              "min": 1140.0,
-              "median": 1162.0,
-              "max": 1177.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1197.8826693049073,
-            "temperature_c": {
-              "min": 60.0,
-              "median": 60.0,
-              "max": 60.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 11
-            }
-          }
-        ],
-        "gemm_shape_square-k8191_bf16": [
-          {
-            "polls": 19,
-            "wall_ms": 202.279419,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 657.6663399211226,
-            "temperature_c": {
-              "min": 55.0,
-              "median": 55.0,
-              "max": 55.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 16,
-            "wall_ms": 202.291833,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 758.4603051966616,
-            "temperature_c": {
-              "min": 55.0,
-              "median": 56.0,
-              "max": 56.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 15,
-            "wall_ms": 202.295906,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 783.8309988129071,
-            "temperature_c": {
-              "min": 56.0,
-              "median": 56.0,
-              "max": 56.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 16,
-            "wall_ms": 202.276891,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 712.742255774527,
-            "temperature_c": {
-              "min": 56.0,
-              "median": 56.0,
-              "max": 56.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 17,
-            "wall_ms": 202.266735,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 707.4043083070578,
-            "temperature_c": {
-              "min": 56.0,
-              "median": 56.0,
-              "max": 56.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 18,
-            "wall_ms": 202.27827,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 782.1391479415017,
-            "temperature_c": {
-              "min": 56.0,
-              "median": 56.0,
-              "max": 56.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 19,
-            "wall_ms": 202.283154,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 729.2588155077362,
-            "temperature_c": {
-              "min": 56.0,
-              "median": 56.0,
-              "max": 56.0
-            },
-            "clock_limit_reasons": {}
-          }
-        ],
-        "gemm_shape_square-k8191_fp16": [
-          {
-            "polls": 16,
-            "wall_ms": 204.424881,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 668.5494716898049,
-            "temperature_c": {
-              "min": 56.0,
-              "median": 56.0,
-              "max": 56.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 17,
-            "wall_ms": 204.437122,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 897.9233264124576,
-            "temperature_c": {
-              "min": 56.0,
-              "median": 56.0,
-              "max": 56.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 20,
-            "wall_ms": 204.464285,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 719.9590480704745,
-            "temperature_c": {
-              "min": 56.0,
-              "median": 56.0,
-              "max": 56.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 20,
-            "wall_ms": 204.453549,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 725.9573919897856,
-            "temperature_c": {
-              "min": 56.0,
-              "median": 56.0,
-              "max": 56.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 18,
-            "wall_ms": 204.453414,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 812.0515091166094,
-            "temperature_c": {
-              "min": 56.0,
-              "median": 56.0,
-              "max": 56.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 20,
-            "wall_ms": 204.449333,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 740.976381585707,
-            "temperature_c": {
-              "min": 56.0,
-              "median": 56.0,
-              "max": 56.0
-            },
-            "clock_limit_reasons": {}
-          },
-          {
-            "polls": 19,
-            "wall_ms": 204.453535,
-            "sm_clock_mhz": {
-              "min": 1965.0,
-              "median": 1965.0,
-              "max": 1965.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 734.8881265720104,
-            "temperature_c": {
-              "min": 56.0,
-              "median": 56.0,
-              "max": 56.0
-            },
-            "clock_limit_reasons": {}
-          }
-        ],
-        "gemm_shape_square_bf16": [
-          {
-            "polls": 9,
-            "wall_ms": 200.201624,
-            "sm_clock_mhz": {
-              "min": 1290.0,
-              "median": 1297.0,
-              "max": 1312.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 801.7341722547008,
-            "temperature_c": {
-              "min": 59.0,
-              "median": 59.0,
-              "max": 59.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 9
-            }
-          },
-          {
-            "polls": 10,
-            "wall_ms": 202.986888,
-            "sm_clock_mhz": {
-              "min": 1252.0,
-              "median": 1252.0,
-              "max": 1312.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1118.5361438341426,
-            "temperature_c": {
-              "min": 59.0,
-              "median": 60.0,
-              "max": 60.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 10
-            }
-          },
-          {
-            "polls": 10,
-            "wall_ms": 202.60651499999997,
-            "sm_clock_mhz": {
-              "min": 1252.0,
-              "median": 1282.0,
-              "max": 1297.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1134.8257025818586,
-            "temperature_c": {
-              "min": 59.0,
-              "median": 60.0,
-              "max": 60.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 10
-            }
-          },
-          {
-            "polls": 10,
-            "wall_ms": 200.499443,
-            "sm_clock_mhz": {
-              "min": 1252.0,
-              "median": 1312.0,
-              "max": 1312.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1039.6682015512467,
-            "temperature_c": {
-              "min": 60.0,
-              "median": 60.0,
-              "max": 60.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 10
-            }
-          },
-          {
-            "polls": 11,
-            "wall_ms": 200.425369,
-            "sm_clock_mhz": {
-              "min": 1282.0,
-              "median": 1282.0,
-              "max": 1282.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1024.4561444542503,
-            "temperature_c": {
-              "min": 60.0,
-              "median": 60.0,
-              "max": 60.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 11
-            }
-          },
-          {
-            "polls": 9,
-            "wall_ms": 202.513858,
-            "sm_clock_mhz": {
-              "min": 1252.0,
-              "median": 1327.0,
-              "max": 1327.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 970.8766530282744,
-            "temperature_c": {
-              "min": 60.0,
-              "median": 60.0,
-              "max": 60.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 9
-            }
-          },
-          {
-            "polls": 10,
-            "wall_ms": 201.158164,
-            "sm_clock_mhz": {
-              "min": 1252.0,
-              "median": 1282.0,
-              "max": 1297.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1033.5123156125865,
-            "temperature_c": {
-              "min": 60.0,
-              "median": 60.0,
-              "max": 60.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 10
-            }
-          }
-        ],
-        "gemm_shape_square_fp16": [
-          {
-            "polls": 10,
-            "wall_ms": 200.519098,
-            "sm_clock_mhz": {
-              "min": 1170.0,
-              "median": 1184.5,
-              "max": 1192.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1065.0659803976805,
-            "temperature_c": {
-              "min": 58.0,
-              "median": 59.0,
-              "max": 59.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 10
-            }
-          },
-          {
-            "polls": 9,
-            "wall_ms": 200.173406,
-            "sm_clock_mhz": {
-              "min": 1177.0,
-              "median": 1222.0,
-              "max": 1222.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1238.7957894098984,
-            "temperature_c": {
-              "min": 59.0,
-              "median": 59.0,
-              "max": 59.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 9
-            }
-          },
-          {
-            "polls": 10,
-            "wall_ms": 201.388078,
-            "sm_clock_mhz": {
-              "min": 1140.0,
-              "median": 1166.0,
-              "max": 1222.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 989.4011108296594,
-            "temperature_c": {
-              "min": 59.0,
-              "median": 59.0,
-              "max": 59.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 10
-            }
-          },
-          {
-            "polls": 9,
-            "wall_ms": 203.700714,
-            "sm_clock_mhz": {
-              "min": 1072.0,
-              "median": 1072.0,
-              "max": 1192.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1055.6624436826476,
-            "temperature_c": {
-              "min": 59.0,
-              "median": 59.0,
-              "max": 59.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 9
-            }
-          },
-          {
-            "polls": 9,
-            "wall_ms": 199.984136,
-            "sm_clock_mhz": {
-              "min": 1192.0,
-              "median": 1200.0,
+              "min": 1237.0,
+              "median": 1237.0,
               "max": 1237.0
             },
             "mem_clock_mhz": {
@@ -2851,63 +2597,250 @@
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 1030.99229516184,
             "temperature_c": {
-              "min": 59.0,
-              "median": 59.0,
-              "max": 59.0
+              "min": 61.0,
+              "median": 61.0,
+              "max": 61.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 11
+            }
+          },
+          {
+            "polls": 12,
+            "wall_ms": 193.882232,
+            "sm_clock_mhz": {
+              "min": 1237.0,
+              "median": 1237.0,
+              "max": 1297.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 61.0,
+              "median": 61.0,
+              "max": 61.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 12
+            }
+          },
+          {
+            "polls": 17,
+            "wall_ms": 196.503627,
+            "sm_clock_mhz": {
+              "min": 1237.0,
+              "median": 1237.0,
+              "max": 1237.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 61.0,
+              "median": 61.0,
+              "max": 61.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 17
+            }
+          },
+          {
+            "polls": 8,
+            "wall_ms": 188.355268,
+            "sm_clock_mhz": {
+              "min": 1177.0,
+              "median": 1177.0,
+              "max": 1335.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 61.0,
+              "median": 61.0,
+              "max": 61.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 8
+            }
+          }
+        ],
+        "gemm_shape_square_fp16": [
+          {
+            "polls": 11,
+            "wall_ms": 202.52999499999999,
+            "sm_clock_mhz": {
+              "min": 1102.0,
+              "median": 1147.0,
+              "max": 1155.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 60.0,
+              "median": 60.0,
+              "max": 60.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 11
+            }
+          },
+          {
+            "polls": 9,
+            "wall_ms": 205.975431,
+            "sm_clock_mhz": {
+              "min": 982.0,
+              "median": 1102.0,
+              "max": 1185.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 60.0,
+              "median": 60.0,
+              "max": 61.0
             },
             "clock_limit_reasons": {
               "sw_power_cap": 9
             }
           },
           {
-            "polls": 10,
-            "wall_ms": 201.011857,
-            "sm_clock_mhz": {
-              "min": 1110.0,
-              "median": 1155.0,
-              "max": 1207.0
-            },
-            "mem_clock_mhz": {
-              "min": 3996.0,
-              "median": 3996.0,
-              "max": 3996.0
-            },
-            "power_w": 1061.2496781329282,
-            "temperature_c": {
-              "min": 59.0,
-              "median": 60.0,
-              "max": 60.0
-            },
-            "clock_limit_reasons": {
-              "sw_power_cap": 10
-            }
-          },
-          {
             "polls": 11,
-            "wall_ms": 201.959918,
+            "wall_ms": 203.84549199999998,
             "sm_clock_mhz": {
-              "min": 1140.0,
-              "median": 1207.0,
-              "max": 1215.0
+              "min": 982.0,
+              "median": 1140.0,
+              "max": 1140.0
             },
             "mem_clock_mhz": {
               "min": 3996.0,
               "median": 3996.0,
               "max": 3996.0
             },
-            "power_w": 989.5597342193204,
             "temperature_c": {
-              "min": 59.0,
-              "median": 59.0,
-              "max": 59.0
+              "min": 60.0,
+              "median": 60.0,
+              "max": 61.0
             },
             "clock_limit_reasons": {
               "sw_power_cap": 11
             }
+          },
+          {
+            "polls": 11,
+            "wall_ms": 205.870759,
+            "sm_clock_mhz": {
+              "min": 1057.0,
+              "median": 1057.0,
+              "max": 1110.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 60.0,
+              "median": 60.0,
+              "max": 60.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 11
+            }
+          },
+          {
+            "polls": 13,
+            "wall_ms": 203.33380300000002,
+            "sm_clock_mhz": {
+              "min": 1057.0,
+              "median": 1095.0,
+              "max": 1110.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 60.0,
+              "median": 60.0,
+              "max": 61.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 13
+            }
+          },
+          {
+            "polls": 11,
+            "wall_ms": 201.353314,
+            "sm_clock_mhz": {
+              "min": 1057.0,
+              "median": 1057.0,
+              "max": 1147.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 60.0,
+              "median": 61.0,
+              "max": 61.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 11
+            }
+          },
+          {
+            "polls": 9,
+            "wall_ms": 208.985875,
+            "sm_clock_mhz": {
+              "min": 990.0,
+              "median": 990.0,
+              "max": 1185.0
+            },
+            "mem_clock_mhz": {
+              "min": 3996.0,
+              "median": 3996.0,
+              "max": 3996.0
+            },
+            "temperature_c": {
+              "min": 60.0,
+              "median": 60.0,
+              "max": 61.0
+            },
+            "clock_limit_reasons": {
+              "sw_power_cap": 9
+            }
           }
         ]
+      },
+      "power_w": {
+        "gemm_shape_decode-m64_bf16": 990.1074605781864,
+        "gemm_shape_decode-m64_fp16": 1001.1504203298197,
+        "gemm_shape_decode-m8_bf16": 962.1686769796902,
+        "gemm_shape_decode-m8_fp16": 1000.2397549959308,
+        "gemm_shape_prefill_bf16": 978.3843006799755,
+        "gemm_shape_prefill_fp16": 1007.4835652445248,
+        "gemm_shape_square-k8191_bf16": 742.9983215471186,
+        "gemm_shape_square-k8191_fp16": 760.35616220214,
+        "gemm_shape_square_bf16": 967.4880534442954,
+        "gemm_shape_square_fp16": 994.2793183492837
       }
     }
   }

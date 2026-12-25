@@ -77,7 +77,7 @@ mod tests {
     #[test]
     fn modal_h100_hourly_price_is_normalized() {
         let record = find("modal-h100").unwrap();
-        assert!((record.per_gpu_hour() - 3.9492).abs() < 1e-12);
+        assert!((record.per_gpu_hour() - 4.2912).abs() < 1e-12);
     }
 
     #[test]
@@ -97,9 +97,9 @@ mod tests {
     #[test]
     fn listed_price_includes_currency_billing_unit_and_gpus() {
         let mut record = find("modal-h100").unwrap().clone();
-        assert_eq!(record.listed_price(), "$0.001097/s");
+        assert_eq!(record.listed_price(), "$0.001192/s");
         record.currency = "EUR".to_owned();
-        assert_eq!(record.listed_price(), "0.001097 EUR/s");
+        assert_eq!(record.listed_price(), "0.001192 EUR/s");
         assert_eq!(
             find("azure-h100-1y").unwrap().listed_price(),
             "$551221/year for 8 GPUs"

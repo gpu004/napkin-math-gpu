@@ -180,7 +180,9 @@ mod tests {
     #[test]
     fn variation_renders_spread_and_the_machine_of_each_run() {
         let mut profile = h100_with(&[], None);
-        let hbm = profile.measured.as_ref().unwrap().hbm_gbps;
+        let canonical = profile.measured.clone().unwrap();
+        let hbm = canonical.hbm_gbps;
+        let driver = &canonical.driver_version;
         profile.repeats = vec![
             repeat_with_hbm(&profile, 2000.0, ["GPU-aaaaaaaa-1", "GPU-bbbbbbbb-2"]),
             repeat_with_hbm(&profile, hbm, ["GPU-cccccccc-3", "GPU-dddddddd-4"]),
@@ -200,12 +202,14 @@ mod tests {
         );
         assert!(table.contains("| Kernel launch, μs | "), "{table}");
         assert!(
-            table.contains("| H100 | 2026-11-05T23:50:00Z | 580.95.05 | 35b4181 | OCI | us-central | aaaaaaaa, bbbbbbbb |"),
+            table.contains(&format!("| H100 | 2026-11-05T23:50:00Z | {driver} | 35b4181 | OCI | us-central | aaaaaaaa, bbbbbbbb |")),
             "{table}"
         );
         assert!(
-            table
-                .contains("(canonical) | 580.95.05 | not recorded | not recorded | not recorded | not recorded |"),
+            table.contains(&format!(
+                "(canonical) | {driver} | {} | not recorded | not recorded | not recorded |",
+                canonical.harness_commit.short()
+            )),
             "{table}"
         );
     }

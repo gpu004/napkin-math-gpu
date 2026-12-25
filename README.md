@@ -19,11 +19,11 @@ spread between rounds, and its time for 1 MB and 1 GB.
 | Operation | Latency | Throughput |
 | --- | ---: | ---: |
 | Kernel launch | 2 μs ‡ |  |
-| Launch + sync round trip | 7 μs ‡ |  |
+| Launch + sync round trip | 7 μs |  |
 | HBM random read | 300 ns |  |
 | HBM copy, read + write counted |  | 3 TB/s |
 | Host ↔ device, pinned | 9 μs ‡ | 60 GB/s ‡ |
-| GPU ↔ GPU, NVLink one-way | 10 μs ‡ | 400 GB/s |
+| GPU ↔ GPU, NVLink one-way | 8 μs ‡ | 400 GB/s |
 | AllReduce, 8 GPUs on NVLink, bus bandwidth | 40 μs | 500 GB/s |
 | Dense BF16 GEMM, 8192³ |  | 700 TFLOP/s |
 | BF16 GEMM, 8×8192×8192 (decode, 8 tokens) |  | 20 TFLOP/s |
@@ -37,15 +37,15 @@ Units are decimal: GB is 10⁹ bytes and TB/s is 10¹² bytes per second.
 Simon's table is binary (GiB, TiB), so a number carried between the two is off
 by 7% at GiB (2³⁰ / 10⁹ = 1.074) and 10% at TiB (2⁴⁰ / 10¹² = 1.10). His
 7 TiB/s B200 memory row is 7.7 TB/s, NVIDIA's 8 TB/s datasheet figure;
-napkin-bench's HBM copy measured 6.4 TB/s.
+napkin-bench's HBM copy measured 6.7 TB/s.
 
 Every number comes from one canonical run per GPU model, on one Modal machine.
 Repeats on other machines ([Between machines](#between-machines)) show which
 numbers belong to the machine rather than to the GPU model; ‡ marks them.
 
-All four GPUs were measured on Modal on 2026-10-12 by `napkin-bench` (Rust +
-cudarc, CUDA-event timing, CUDA 12.9, driver 580.95.05 on A100/H100 and
-610.57.04 on B200/B300): `H100!:2`, `A100-80GB:2`, `B200:2`, and `B300:2`.
+All four GPUs were measured on Modal on 2026-12-25 by `napkin-bench` (Rust +
+cudarc, CUDA-event timing, CUDA 12.9, driver 620.70.10): `H100!:2`,
+`A100-80GB:2`, `B200:2`, and `B300:2`.
 Each request returned two GPUs; the GPU↔GPU row is a `cuMemcpyPeerAsync` copy
 between them with peer access enabled — NVLink where the hardware has it.
 Host copies ran on A100 at PCIe Gen4 x16, and H100 and B200 at Gen5 x16. B300's
@@ -66,51 +66,51 @@ the art; for collectives, [NCCL Tests](https://github.com/NVIDIA/nccl-tests).
 | --- | ---: | ---: | ---: | ---: | --- |
 | Kernel launch (back-to-back) | 2 μs |  |  |  | napkin-bench |
 | Launch + sync round trip | 7 μs |  |  |  | napkin-bench |
-| Pinned host RAM copy |  | 100 GB/s † | 10 μs | 10 ms | napkin-bench |
-| Host → device, pinned | 9 μs | 60 GB/s | 20 μs | 20 ms | NVBandwidth CE; latency napkin-bench |
-| Device → host, pinned | 9 μs | 60 GB/s | 20 μs | 20 ms | NVBandwidth CE; latency napkin-bench |
+| Pinned host RAM copy |  | 90 GB/s † | 10 μs | 10 ms | napkin-bench |
+| Host → device, pinned | 6 μs † | 60 GB/s | 20 μs | 20 ms | NVBandwidth CE; latency napkin-bench |
+| Device → host, pinned | 9 μs † | 60 GB/s | 20 μs | 20 ms | NVBandwidth CE; latency napkin-bench |
 | HBM random read (pointer chase) | 300 ns |  |  |  | napkin-bench |
 | HBM copy (read + write) |  | 3 TB/s | 300 ns | 300 μs | napkin-bench |
 | Elementwise add |  | 3 TB/s | 300 ns | 300 μs | napkin-bench |
-| GPU ↔ GPU, NVLink one-way, slower direction | 10 μs | 400 GB/s | 3 μs | 3 ms | NVBandwidth CE; latency napkin-bench |
+| GPU ↔ GPU, NVLink one-way, slower direction | 8 μs † | 400 GB/s | 3 μs | 3 ms | NVBandwidth CE; latency napkin-bench |
 | GPU ↔ GPU across machines, RDMA one-way (400 Gbit/s NIC per GPU) | 5 μs | 50 GB/s | 20 μs | 20 ms | datasheet line rate |
 
 The RDMA row is not measured: no NCCL Tests curve here spans two machines. It is the DGX H100, ConnectX-7 InfiniBand line rate, 400 Gbit/s / 8 = 50 GB/s per GPU in each direction, with 8 GPUs per machine and one NIC each. Source: https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html (checked 2026-11-05) — eight H100s and eight single-port ConnectX-7 cards, InfiniBand up to 400 Gbps each. NVIDIA publishes no end-to-end latency; 5 μs is the GPU ↔ GPU RDMA row of https://github.com/sirupsen/napkin-math (checked 2026-11-05), which also rounds the rate to 40 GiB/s.
 
 | Dense GEMM, 8192³ | Throughput | 1 GFLOP | 1 TFLOP | Ridge point | Basis |
 | --- | ---: | ---: | ---: | ---: | --- |
-| fp16 | 700 TFLOP/s † | 1 μs | 1 ms | 220 FLOP/B | napkin-bench |
-| bf16 | 700 TFLOP/s † | 1 μs | 1 ms | 230 FLOP/B | napkin-bench |
-| tf32 | 400 TFLOP/s † | 3 μs | 3 ms | 120 FLOP/B | napkin-bench |
-| fp32 | 50 TFLOP/s | 20 μs | 20 ms | 17 FLOP/B | napkin-bench |
+| fp16 | 700 TFLOP/s † | 1 μs | 1 ms | 230 FLOP/B | napkin-bench |
+| bf16 | 700 TFLOP/s † | 1 μs | 1 ms | 240 FLOP/B | napkin-bench |
+| tf32 | 400 TFLOP/s † | 3 μs | 3 ms | 130 FLOP/B | napkin-bench |
+| fp32 | 50 TFLOP/s | 20 μs | 20 ms | 18 FLOP/B | napkin-bench |
 
 Dense GEMM rows are the cuBLAS `GemmEx` 8192³ rate, a large-GEMM library ceiling, not the rate of every GEMM; measured shapes follow below.
 
-† Rounds disagree by more than 5%: host RAM copy 13%, fp16 GEMM 10%, bf16 GEMM 14%, tf32 GEMM 13%, square fp16 GEMM 11%, square bf16 GEMM 11%, prefill fp16 GEMM 16%, prefill bf16 GEMM 13%. Spread is the slowest measured round over the fastest, minus one: the observed range, not a confidence interval. The cell shows the median round.
+† Rounds disagree by more than 5%: host RAM copy 65%, host → device latency 15%, device → host latency 9.3%, GPU ↔ GPU latency 10%, fp16 GEMM 12%, bf16 GEMM 13%, tf32 GEMM 14%, square fp16 GEMM 13%, square bf16 GEMM 13%, prefill fp16 GEMM 18%, prefill bf16 GEMM 16%. Spread is the slowest measured round over the fastest, minus one: the observed range, not a confidence interval. The cell shows the median round.
 
 | cuBLASLt GEMM shape | Dimensions (M×N×K) | dtype | Throughput | of 8192³ peak | 1 TFLOP |
 | --- | ---: | --- | ---: | ---: | ---: |
-| square | 8192×8192×8192 | fp16 | 700 TFLOP/s † | 100% | 1 ms |
-| square | 8192×8192×8192 | bf16 | 700 TFLOP/s † | 100% | 1 ms |
+| square | 8192×8192×8192 | fp16 | 700 TFLOP/s † | 99% | 1 ms |
+| square | 8192×8192×8192 | bf16 | 700 TFLOP/s † | 99% | 1 ms |
 | prefill | 4096×28672×8192 | fp16 | 700 TFLOP/s † | 100% | 1 ms |
 | prefill | 4096×28672×8192 | bf16 | 700 TFLOP/s † | 100% | 1 ms |
-| decode-m8 | 8×8192×8192 | fp16 | 20 TFLOP/s | 3.5% | 50 ms |
-| decode-m8 | 8×8192×8192 | bf16 | 20 TFLOP/s | 3.3% | 50 ms |
-| decode-m64 | 64×8192×8192 | fp16 | 200 TFLOP/s | 27% | 5 ms |
-| decode-m64 | 64×8192×8192 | bf16 | 200 TFLOP/s | 26% | 5 ms |
-| square-k8191 | 8192×8192×8191 | fp16 | 100 TFLOP/s | 21% | 10 ms |
+| decode-m8 | 8×8192×8192 | fp16 | 20 TFLOP/s | 3.4% | 50 ms |
+| decode-m8 | 8×8192×8192 | bf16 | 20 TFLOP/s | 3.2% | 50 ms |
+| decode-m64 | 64×8192×8192 | fp16 | 200 TFLOP/s | 26% | 5 ms |
+| decode-m64 | 64×8192×8192 | bf16 | 200 TFLOP/s | 25% | 5 ms |
+| square-k8191 | 8192×8192×8191 | fp16 | 100 TFLOP/s | 20% | 10 ms |
 | square-k8191 | 8192×8192×8191 | bf16 | 100 TFLOP/s | 20% | 10 ms |
 
-Shape suite: cuBLASLt 120901 (cublasLtGetVersion) captured 2026-10-12T23:51:29Z from H100!:2 on NVIDIA H100 80GB HBM3 (driver 580.95.05, CUDA 12.9, PCIe Gen5 x16, harness commit not recorded); a different run from the generic peak captured 2026-10-12T22:23:05Z; % of peak uses the preserved profile's generic 8192³ `GemmEx` rate. TN column-major, fp32 accumulation and CUDA_R_32F scaling, 32 MiB heuristic workspace; query once before warm-up and reuse the selected algorithm.
+Shape suite: cuBLASLt 120901 (cublasLtGetVersion) captured 2026-12-25T17:02:34Z from H100!:2 on NVIDIA H100 80GB HBM3 (driver 620.70.10, CUDA 12.9, PCIe Gen5 x16, harness commit 1c9f66b); % of peak uses the preserved profile's generic 8192³ `GemmEx` rate. TN column-major, fp32 accumulation and CUDA_R_32F scaling, 32 MiB heuristic workspace; query once before warm-up and reuse the selected algorithm.
 
 | GEMM rounds | SM clock | Memory clock | Power | Temperature | Clock limits |
 | --- | ---: | ---: | ---: | ---: | --- |
-| fp16 | 1140–1350 MHz | 2619 MHz | — | 51–57 °C | sw_power_cap 100% |
-| bf16 | 1170–1425 MHz | 2619 MHz | — | 56–62 °C | sw_power_cap 100% |
-| tf32 | 1200–1470 MHz | 2619 MHz | — | 57–62 °C | sw_power_cap 100% |
-| fp32 | 1905–1980 MHz | 2619 MHz | — | 64–66 °C | sw_power_cap 86% |
+| fp16 | 1125–1440 MHz | 2619 MHz | 712 W | 41–47 °C | sw_power_cap 100% |
+| bf16 | 1185–1500 MHz | 2619 MHz | 711 W | 43–48 °C | sw_power_cap 100% |
+| tf32 | 1260–1530 MHz | 2619 MHz | 702 W | 42–47 °C | sw_power_cap 100% |
+| fp32 | 1980 MHz | 2619 MHz | 650 W | 46 °C | none |
 
-Read through NVML 13.580.95.05 via nvml-wrapper 0.13 about every 5 ms on the GPU that ran the GEMMs, during the timed rounds only. Board limits: 700 W, SM clock 1980 MHz, memory clock 2619 MHz. Power is the energy counter's change over all of a GEMM's rounds, divided by the time between its first and last update in them. Clock limits give the share of polls that reported each NVML clock-limit reason.
+Read through NVML 13.620.70.10 via nvml-wrapper 0.13 about every 10 ms on the GPU that ran the GEMMs, during the timed rounds only. Board limits: 700 W, SM clock 1980 MHz, memory clock 2619 MHz. Power is the energy counter's change over all of a GEMM's rounds, divided by the time between its first and last update in them. Clock limits give the share of polls that reported each NVML clock-limit reason.
 <!-- /napkin -->
 
 ### Between machines
@@ -127,36 +127,36 @@ earlier rule of Simon's, since dropped, that kept a size only if it held within
 <!-- napkin variation -->
 | napkin-bench number | A100 (4 runs) | H100 (4 runs) | B200 (4 runs) | B300 (4 runs) |
 | --- | ---: | ---: | ---: | ---: |
-| Kernel launch, μs | 2.21–3.22 (46%) ‡ | 1.69–2.06 (22%) ‡ | 2.66–3.74 (41%) ‡ | 1.5–3.81 (150%) ‡ |
-| Launch + sync round trip, μs | 8.97–10.6 (18%) ‡ | 6.9–7.94 (15%) ‡ | 9.23–9.95 (7.8%) | 7.01–11.5 (63%) ‡ |
-| HBM random read, ns | 384–386 (0.48%) | 346–350 (1.1%) | 347–353 (1.8%) | 346–358 (3.4%) |
-| HBM copy, GB/s | 1740–1740 (0.083%) | 2980–3000 (0.64%) | 6410–6420 (0.12%) | 6400–6490 (1.5%) |
-| Pinned host RAM copy, GB/s | 21.7–95.4 (340%) ‡ | 99.6–117 (18%) ‡ | 67.6–79.1 (17%) ‡ | 42.8–243 (470%) ‡ |
-| Host → device latency, μs | 13.3–14.5 (8.5%) | 8.8–11.5 (31%) ‡ | 10.6–10.9 (3.3%) | 9.39–13.3 (42%) ‡ |
-| Host → device, GB/s | 24.7–26.8 (8.5%) | 53.7–55.5 (3.5%) | 55.5–55.6 (0.11%) | 55.7–57.7 (3.7%) |
-| Device → host latency, μs | 11.4–13.2 (15%) ‡ | 9.02–11.5 (28%) ‡ | 13.3–13.7 (3.3%) | 11.9–14.9 (25%) ‡ |
-| Device → host, GB/s | 26–26.3 (1.3%) | 47.6–55.5 (16%) ‡ | 57.1–57.1 (0.047%) | 57–57.4 (0.62%) |
-| GPU ↔ GPU latency, μs | 13–15.6 (21%) ‡ | 9.61–12.4 (29%) ‡ | 12.7–13.1 (3.4%) | 11–18.3 (66%) ‡ |
-| GPU ↔ GPU, slower direction, GB/s | 274–276 (0.38%) | 395–395 (0.058%) | 765–766 (0.089%) | 765–769 (0.5%) |
-| Dense BF16 GEMM, 8192³, TFLOP/s | 262–284 (8.6%) | 679–697 (2.8%) | 1330–1380 (3.8%) | 1400–1460 (4%) |
+| Kernel launch, μs | 2.21–3.22 (46%) ‡ | 1.77–2.1 (19%) ‡ | 1.78–3.74 (110%) ‡ | 1.5–2.96 (97%) ‡ |
+| Launch + sync round trip, μs | 8.97–10.6 (18%) ‡ | 7.29–7.94 (9%) | 7.52–9.95 (32%) ‡ | 7.01–9.77 (39%) ‡ |
+| HBM random read, ns | 384–389 (1.4%) | 344–350 (1.8%) | 346–353 (2.2%) | 337–358 (6.2%) |
+| HBM copy, GB/s | 1720–1740 (1.3%) | 2970–3000 (1.2%) | 6410–6680 (4.1%) | 6400–6760 (5.6%) |
+| Pinned host RAM copy, GB/s | 21.7–95.4 (340%) ‡ | 90.4–112 (24%) ‡ | 67.6–260 (280%) ‡ | 45.5–243 (430%) ‡ |
+| Host → device latency, μs | 9.75–14.3 (47%) ‡ | 5.81–11.5 (98%) ‡ | 7.28–10.9 (50%) ‡ | 8.96–10.9 (22%) ‡ |
+| Host → device, GB/s | 26.3–26.8 (2%) | 55.1–55.5 (0.83%) | 55.5–57.7 (3.8%) | 55.6–57.7 (3.8%) |
+| Device → host latency, μs | 11.4–13.2 (15%) ‡ | 8.91–11.5 (29%) ‡ | 12.1–13.5 (12%) | 11.9–14 (18%) ‡ |
+| Device → host, GB/s | 26–26.3 (1.3%) | 47.6–55.5 (16%) ‡ | 56.5–57.1 (1.1%) | 57–57.4 (0.62%) |
+| GPU ↔ GPU latency, μs | 13–15.6 (21%) ‡ | 8.32–12.4 (49%) ‡ | 11–13.1 (19%) ‡ | 11–13.2 (19%) ‡ |
+| GPU ↔ GPU, slower direction, GB/s | 274–276 (0.42%) | 395–395 (0.063%) | 765–766 (0.089%) | 765–769 (0.5%) |
+| Dense BF16 GEMM, 8192³, TFLOP/s | 262–284 (8.6%) | 679–707 (4.1%) | 1340–1380 (2.4%) | 1380–1460 (5.1%) |
 
 Each cell is the lowest–highest median round over the runs, then the spread: highest over lowest, minus one. ‡ marks a spread above 15% before rounding, this repo's threshold for a number that varies by machine. Transfers here are napkin-bench's own copies, not NVBandwidth.
 
 | GPU | Run captured (UTC) | Driver | Harness commit | Provider | Region | GPU UUIDs |
 | --- | --- | --- | --- | --- | --- | --- |
-| A100 | 2026-10-12T23:01:23Z (canonical) | 580.95.05 | not recorded | not recorded | not recorded | not recorded |
+| A100 | 2026-12-25T16:59:10Z (canonical) | 620.70.10 | 1c9f66b | not recorded | not recorded | not recorded |
 | A100 | 2026-11-05T23:50:17Z | 610.57.04 | not recorded | AZURE | eu-south | d5d6f0af, fed028f8 |
 | A100 | 2026-11-05T23:50:18Z | 610.57.04 | not recorded | UNSPECIFIED | eu | aae01d9b, ac95cbed |
 | A100 | 2026-11-05T23:50:21Z | 610.57.04 | not recorded | OCI | ap | 5484281b, b2a9b951 |
-| H100 | 2026-10-12T22:23:05Z (canonical) | 580.95.05 | not recorded | not recorded | not recorded | not recorded |
+| H100 | 2026-12-25T17:02:34Z (canonical) | 620.70.10 | 1c9f66b | not recorded | not recorded | not recorded |
 | H100 | 2026-11-05T23:42:53Z | 610.57.04 | not recorded | OCI | us-central | 77ac2056, b623b800 |
 | H100 | 2026-11-05T23:42:57Z | 610.57.04 | not recorded | OCI | us-central | 6f73cd39, ad83bdbc |
 | H100 | 2026-11-05T23:43:24Z | 610.57.04 | not recorded | UNSPECIFIED | ca | 02e51b08, b1081b44 |
-| B200 | 2026-10-12T22:33:57Z (canonical) | 610.57.04 | not recorded | not recorded | not recorded | not recorded |
+| B200 | 2026-12-25T16:59:06Z (canonical) | 620.70.10 | 1c9f66b | not recorded | not recorded | not recorded |
 | B200 | 2026-11-05T23:43:07Z | 610.57.04 | not recorded | AWS | us-west | a699ba9c, b01b92dc |
 | B200 | 2026-11-05T23:46:00Z | 610.57.04 | not recorded | AWS | us-west | a699ba9c, b01b92dc |
 | B200 | 2026-11-05T23:46:55Z | 610.57.04 | not recorded | AWS | eu-north | 15ff6185, 33a5ab6d |
-| B300 | 2026-10-12T22:50:21Z (canonical) | 610.57.04 | not recorded | not recorded | not recorded | not recorded |
+| B300 | 2026-12-25T16:58:56Z (canonical) | 620.70.10 | 1c9f66b | not recorded | not recorded | not recorded |
 | B300 | 2026-11-05T23:44:00Z | 610.57.04 | not recorded | AWS | us-east | 0c9b9f4a, ad6f25ac |
 | B300 | 2026-11-05T23:46:50Z | 610.57.04 | not recorded | UNSPECIFIED | us-central | 44504982, 9001452d |
 | B300 | 2026-11-05T23:46:52Z | 610.57.04 | not recorded | UNSPECIFIED | us-central | 60d37169, 67008a4f |
@@ -169,65 +169,64 @@ bandwidth, and dense BF16 GEMM held within 10% on every run here. Kernel
 launch and the pinned host RAM copy moved more than 15% on every GPU, and the
 4-byte copy latencies did on most. Those run through the host CPU, its memory,
 and the driver, which is where these runs differed, so read them as orders of
-magnitude. The repeats ran on 2026-11-05, three weeks after
-the canonical runs, and the A100 and H100 machines had moved from driver
-580.95.05 to 610.57.04 in between, so this spread mixes machine and software.
-The canonical host → device latencies read too high, because they predate the
-fix for [#32](https://github.com/gpu004/napkin-math-gpu/issues/32). The repeats
-were captured after that fix was merged, but very likely ran without it and
-read too high as well; [Benchmarks](#benchmarks) says what is known and what is
-inferred.
+magnitude. The repeats ran on 2026-11-05, seven weeks before the canonical
+runs, and the driver moved from 610.57.04 to 620.70.10 in between, so this
+spread mixes machine and software. The host → device latency row also mixes two
+timing loops: the canonical runs include the fix for
+[#32](https://github.com/gpu004/napkin-math-gpu/issues/32), while the repeats
+very likely ran without it and read too high; [Benchmarks](#benchmarks) says
+what is known and what is inferred.
 
 ## Other GPUs
 
 <!-- napkin compare -->
 | GPU | Memory | HBM | Dense BF16 | BF16 ridge | NVLink, both directions | Host link | Launch | Basis | Transfer basis |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
-| A100 SXM 80GB | 80 GB | 2 TB/s | 300 TFLOP/s | 150 FLOP/B | 600 GB/s | 20 GB/s Gen4 x16 | 3 μs | napkin-bench 2026-10-12 | NVBandwidth 2026-10-12 |
-| H100 SXM 80GB | 80 GB | 3 TB/s | 700 TFLOP/s | 230 FLOP/B | 900 GB/s | 60 GB/s Gen5 x16 | 2 μs | napkin-bench 2026-10-12 | NVBandwidth 2026-10-12 |
-| B200 SXM 180GB | 180 GB | 6 TB/s | 1 PFLOP/s | 210 FLOP/B | 2 TB/s | 60 GB/s Gen5 x16 | 3 μs | napkin-bench 2026-10-12 | NVBandwidth 2026-10-12 |
-| B300 SXM 288GB | 288 GB | 6 TB/s | 1 PFLOP/s | 220 FLOP/B | 2 TB/s | 60 GB/s Gen5 x16 (GPU Gen6) | 4 μs | napkin-bench 2026-10-12 | NVBandwidth 2026-10-12 |
+| A100 SXM 80GB | 80 GB | 2 TB/s | 300 TFLOP/s | 150 FLOP/B | 600 GB/s | 30 GB/s Gen4 x16 | 3 μs | napkin-bench 2026-12-25 | NVBandwidth 2026-12-25 |
+| H100 SXM 80GB | 80 GB | 3 TB/s | 700 TFLOP/s | 240 FLOP/B | 900 GB/s | 60 GB/s Gen5 x16 | 2 μs | napkin-bench 2026-12-25 | NVBandwidth 2026-10-12 |
+| B200 SXM 180GB | 180 GB | 7 TB/s | 1 PFLOP/s | 200 FLOP/B | 2 TB/s | 60 GB/s Gen5 x16 | 2 μs | napkin-bench 2026-12-25 | NVBandwidth 2026-10-12 |
+| B300 SXM 288GB | 288 GB | 7 TB/s | 1 PFLOP/s | 200 FLOP/B | 2 TB/s | 60 GB/s Gen5 x16 (GPU Gen6) | 3 μs | napkin-bench 2026-12-25 | NVBandwidth 2026-10-12 |
 
 | GPU | HBM measured / ceiling | BF16 measured / ceiling |
 | --- | ---: | ---: |
-| A100 SXM 80GB | 1737 / 2039 GB/s (85%) | 267 / 312 TFLOP/s (86%) |
-| H100 SXM 80GB | 3002 / 3350 GB/s (90%) | 691 / 990 TFLOP/s (70%) |
-| B200 SXM 180GB | 6414 / 8000 GB/s (80%) | 1325 / 2250 TFLOP/s (59%) |
-| B300 SXM 288GB | 6494 / 8000 GB/s (81%) | 1423 / 2250 TFLOP/s (63%) |
+| A100 SXM 80GB | 1716 / 2039 GB/s (84%) | 265 / 312 TFLOP/s (85%) |
+| H100 SXM 80GB | 2968 / 3350 GB/s (89%) | 707 / 990 TFLOP/s (71%) |
+| B200 SXM 180GB | 6677 / 8000 GB/s (83%) | 1343 / 2250 TFLOP/s (60%) |
+| B300 SXM 288GB | 6760 / 8000 GB/s (85%) | 1384 / 2250 TFLOP/s (62%) |
 
 | GPU | Transfer | NVBandwidth CE | NVBandwidth SM | napkin-bench | CE / napkin-bench | PCIe (NVBandwidth / napkin-bench) |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| A100 SXM 80GB | H2D | 24.9 GB/s | 26.5 GB/s | 24.7 GB/s | 1.009 | Gen4 x16 / Gen4 x16 |
-| A100 SXM 80GB | D2H | 26.3 GB/s | 26.3 GB/s | 26.3 GB/s | 1.000 | Gen4 x16 / Gen4 x16 |
-| A100 SXM 80GB | GPU0→GPU1 | 279 GB/s | 230 GB/s | 275 GB/s | 1.014 | n/a (NVLink) |
-| A100 SXM 80GB | GPU1→GPU0 | 277 GB/s | 235 GB/s | 279 GB/s | 0.992 | n/a (NVLink) |
-| H100 SXM 80GB | H2D | 55.5 GB/s | 51 GB/s | 53.7 GB/s | 1.035 | Gen5 x16 / Gen5 x16 |
-| H100 SXM 80GB | D2H | 55.5 GB/s | 40.9 GB/s | 55.3 GB/s | 1.004 | Gen5 x16 / Gen5 x16 |
+| A100 SXM 80GB | H2D | 26.3 GB/s | 26.8 GB/s | 26.7 GB/s | 0.983 | Gen4 x16 / Gen4 x16 |
+| A100 SXM 80GB | D2H | 26.2 GB/s | 26.3 GB/s | 26.3 GB/s | 0.997 | Gen4 x16 / Gen4 x16 |
+| A100 SXM 80GB | GPU0→GPU1 | 279 GB/s | 230 GB/s | 276 GB/s | 1.013 | n/a (NVLink) |
+| A100 SXM 80GB | GPU1→GPU0 | 275 GB/s | 231 GB/s | 279 GB/s | 0.987 | n/a (NVLink) |
+| H100 SXM 80GB | H2D | 55.5 GB/s | 51 GB/s | 55.1 GB/s | 1.008 | Gen5 x16 / Gen5 x16 |
+| H100 SXM 80GB | D2H | 55.5 GB/s | 40.9 GB/s | 53.8 GB/s | 1.031 | Gen5 x16 / Gen5 x16 |
 | H100 SXM 80GB | GPU0→GPU1 | 395 GB/s | 368 GB/s | 395 GB/s | 0.999 | n/a (NVLink) |
-| H100 SXM 80GB | GPU1→GPU0 | 395 GB/s | 369 GB/s | 395 GB/s | 0.999 | n/a (NVLink) |
-| B200 SXM 180GB | H2D | 55.6 GB/s | 51.3 GB/s | 55.6 GB/s | 1.000 | Gen5 x16 / Gen5 x16 |
-| B200 SXM 180GB | D2H | 56.9 GB/s | 52.6 GB/s | 57.1 GB/s | 0.996 | Gen5 x16 / Gen5 x16 |
+| H100 SXM 80GB | GPU1→GPU0 | 395 GB/s | 369 GB/s | 396 GB/s | 0.999 | n/a (NVLink) |
+| B200 SXM 180GB | H2D | 55.6 GB/s | 51.3 GB/s | 57.7 GB/s | 0.964 | Gen5 x16 / Gen5 x16 |
+| B200 SXM 180GB | D2H | 56.9 GB/s | 52.6 GB/s | 56.5 GB/s | 1.007 | Gen5 x16 / Gen5 x16 |
 | B200 SXM 180GB | GPU0→GPU1 | 766 GB/s | 717 GB/s | 767 GB/s | 0.998 | n/a (NVLink) |
 | B200 SXM 180GB | GPU1→GPU0 | 765 GB/s | 717 GB/s | 766 GB/s | 0.999 | n/a (NVLink) |
-| B300 SXM 288GB | H2D | 55.7 GB/s | 51.6 GB/s | 55.7 GB/s | 1.001 | Gen6 x16 / Gen6 x16 |
-| B300 SXM 288GB | D2H | 57.1 GB/s | 52.5 GB/s | 57.4 GB/s | 0.994 | Gen6 x16 / Gen6 x16 |
-| B300 SXM 288GB | GPU0→GPU1 | 764 GB/s | 717 GB/s | 765 GB/s | 0.998 | n/a (NVLink) |
+| B300 SXM 288GB | H2D | 55.7 GB/s | 51.6 GB/s | 55.6 GB/s | 1.002 | Gen6 x16 / Gen6 x16 |
+| B300 SXM 288GB | D2H | 57.1 GB/s | 52.5 GB/s | 57.3 GB/s | 0.995 | Gen6 x16 / Gen6 x16 |
+| B300 SXM 288GB | GPU0→GPU1 | 764 GB/s | 717 GB/s | 767 GB/s | 0.996 | n/a (NVLink) |
 | B300 SXM 288GB | GPU1→GPU0 | 764 GB/s | 717 GB/s | 766 GB/s | 0.998 | n/a (NVLink) |
 
 | GPU | Copy | Latency `L` (4 B) | Bandwidth `P` | Latency size `0.05 × L × P` | Break-even `L × P` |
 | --- | --- | ---: | ---: | ---: | ---: |
-| A100 SXM 80GB | H2D | 14 μs | 25 GB/s | 18 KB | 360 KB |
-| A100 SXM 80GB | D2H | 13 μs | 26 GB/s | 17 KB | 350 KB |
-| A100 SXM 80GB | GPU ↔ GPU | 15 μs | 280 GB/s | 210 KB | 4.3 MB |
-| H100 SXM 80GB | H2D | 8.8 μs | 56 GB/s | 24 KB | 490 KB |
-| H100 SXM 80GB | D2H | 9.4 μs | 55 GB/s | 26 KB | 520 KB |
-| H100 SXM 80GB | GPU ↔ GPU | 10 μs | 400 GB/s | 200 KB | 4.1 MB |
-| B200 SXM 180GB | H2D | 11 μs | 56 GB/s | 29 KB | 590 KB |
-| B200 SXM 180GB | D2H | 14 μs | 57 GB/s | 39 KB | 780 KB |
-| B200 SXM 180GB | GPU ↔ GPU | 13 μs | 760 GB/s | 480 KB | 9.7 MB |
-| B300 SXM 288GB | H2D | 13 μs | 56 GB/s | 37 KB | 740 KB |
-| B300 SXM 288GB | D2H | 15 μs | 57 GB/s | 42 KB | 850 KB |
-| B300 SXM 288GB | GPU ↔ GPU | 18 μs | 760 GB/s | 700 KB | 14 MB |
+| A100 SXM 80GB | H2D | 9.8 μs | 26 GB/s | 13 KB | 260 KB |
+| A100 SXM 80GB | D2H | 12 μs | 26 GB/s | 16 KB | 320 KB |
+| A100 SXM 80GB | GPU ↔ GPU | 14 μs | 280 GB/s | 190 KB | 3.7 MB |
+| H100 SXM 80GB | H2D | 5.8 μs | 56 GB/s | 16 KB | 320 KB |
+| H100 SXM 80GB | D2H | 8.9 μs | 55 GB/s | 25 KB | 490 KB |
+| H100 SXM 80GB | GPU ↔ GPU | 8.3 μs | 400 GB/s | 160 KB | 3.3 MB |
+| B200 SXM 180GB | H2D | 7.3 μs | 56 GB/s | 20 KB | 400 KB |
+| B200 SXM 180GB | D2H | 12 μs | 57 GB/s | 35 KB | 690 KB |
+| B200 SXM 180GB | GPU ↔ GPU | 11 μs | 760 GB/s | 420 KB | 8.4 MB |
+| B300 SXM 288GB | H2D | 9 μs | 56 GB/s | 25 KB | 500 KB |
+| B300 SXM 288GB | D2H | 14 μs | 57 GB/s | 40 KB | 800 KB |
+| B300 SXM 288GB | GPU ↔ GPU | 13 μs | 760 GB/s | 500 KB | 10 MB |
 
 A latency is one copy at a time, each waiting for the last, at the largest size that takes as long as the smallest. napkin-bench times only the smallest, a 4-byte copy plus the stream synchronize that waits for it, so the last two columns come from the line `time = L + bytes / P`, not from a sweep of sizes. At the latency size, a copy of `0.05 × L × P` bytes takes 5% longer than `L`, the spread at which rounds are flagged as disagreeing. At break-even the bytes cost as much as the fixed cost and the copy takes `2 × L`: smaller copies are latency-bound, larger ones bandwidth-bound. `P` is the rate `napkin estimate` charges, with the basis in the first table.
 <!-- /napkin -->
@@ -303,7 +302,7 @@ break-even   = L_copy × P          the bytes cost as much as the fixed cost: 2 
 
 Up to the latency size, a copy takes as long as the smallest one, so by
 Simon's rule it costs `L_copy`. Below break-even a copy is latency-bound, above
-it bandwidth-bound. On an H100 the two sizes are about 20 KB and 500 KB for
+it bandwidth-bound. On an H100 the two sizes are about 20 KB and 300 KB for
 host → device. So moving 1 GB as 100,000 copies of 10 KB, each under the
 break-even size, pays the fixed cost 100,000 times; queueing them
 asynchronously and waiting once pays it once, as a lower bound:
@@ -311,12 +310,12 @@ asynchronously and waiting once pays it once, as a lower bound:
 <!-- napkin example estimate --gpu h100 --dtype bf16 --flops 0 --bytes 0 --h2d 1GB -->
 ```text
 $ napkin estimate --gpu h100 --dtype bf16 --flops 0 --bytes 0 --h2d 1GB
-H100 SXM 80GB · bf16 · napkin-bench 2026-10-12
-intensity   0 FLOP/B   ridge 230 FLOP/B   h2d-bound
+H100 SXM 80GB · bf16 · napkin-bench 2026-12-25
+intensity   0 FLOP/B   ridge 240 FLOP/B   h2d-bound
 compute     0 s
 memory      0 s
 device      0 s
-h2d         18 ms   1 sync copy: 1 × 8.8 μs + 1 GB / 56 GB/s   NVBandwidth CE
+h2d         18 ms   1 sync copy: 1 × 5.8 μs + 1 GB / 56 GB/s   NVBandwidth CE
 total       18 ms   h2d-bound
 ```
 <!-- /napkin -->
@@ -324,25 +323,25 @@ total       18 ms   h2d-bound
 <!-- napkin example estimate --gpu h100 --dtype bf16 --flops 0 --bytes 0 --h2d 1GB --h2d-copies 100000 -->
 ```text
 $ napkin estimate --gpu h100 --dtype bf16 --flops 0 --bytes 0 --h2d 1GB --h2d-copies 100000
-H100 SXM 80GB · bf16 · napkin-bench 2026-10-12
-intensity   0 FLOP/B   ridge 230 FLOP/B   h2d-bound
+H100 SXM 80GB · bf16 · napkin-bench 2026-12-25
+intensity   0 FLOP/B   ridge 240 FLOP/B   h2d-bound
 compute     0 s
 memory      0 s
 device      0 s
-h2d         900 ms   100000 sync copies: 100000 × 8.8 μs + 1 GB / 56 GB/s   NVBandwidth CE
-total       900 ms   h2d-bound
+h2d         600 ms   100000 sync copies: 100000 × 5.8 μs + 1 GB / 56 GB/s   NVBandwidth CE
+total       600 ms   h2d-bound
 ```
 <!-- /napkin -->
 
 <!-- napkin example estimate --gpu h100 --dtype bf16 --flops 0 --bytes 0 --h2d 1GB --h2d-copies 100000 --copy-mode async -->
 ```text
 $ napkin estimate --gpu h100 --dtype bf16 --flops 0 --bytes 0 --h2d 1GB --h2d-copies 100000 --copy-mode async
-H100 SXM 80GB · bf16 · napkin-bench 2026-10-12
-intensity   0 FLOP/B   ridge 230 FLOP/B   h2d-bound
+H100 SXM 80GB · bf16 · napkin-bench 2026-12-25
+intensity   0 FLOP/B   ridge 240 FLOP/B   h2d-bound
 compute     0 s
 memory      0 s
 device      0 s
-h2d         ≥ 18 ms   100000 async copies: 1 × 8.8 μs + 1 GB / 56 GB/s; lower bound: per-copy cost of queued async copies is unmeasured   NVBandwidth CE
+h2d         ≥ 18 ms   100000 async copies: 1 × 5.8 μs + 1 GB / 56 GB/s; lower bound: per-copy cost of queued async copies is unmeasured   NVBandwidth CE
 total       ≥ 18 ms   h2d-bound
 ```
 <!-- /napkin -->
@@ -370,13 +369,13 @@ launches on an H100:
 <!-- napkin example estimate --gpu h100 --dtype bf16 --flops 200T --bytes 1TB --h2d 2GB --launches 20 -->
 ```text
 $ napkin estimate --gpu h100 --dtype bf16 --flops 200T --bytes 1TB --h2d 2GB --launches 20
-H100 SXM 80GB · bf16 · napkin-bench 2026-10-12
-intensity   200 FLOP/B   ridge 230 FLOP/B   memory-bound
-compute     290 ms
-memory      330 ms
-device      330 ms
-h2d         36 ms   1 sync copy: 1 × 8.8 μs + 2 GB / 56 GB/s   NVBandwidth CE
-launch      34 μs
+H100 SXM 80GB · bf16 · napkin-bench 2026-12-25
+intensity   200 FLOP/B   ridge 240 FLOP/B   memory-bound
+compute     280 ms
+memory      340 ms
+device      340 ms
+h2d         36 ms   1 sync copy: 1 × 5.8 μs + 2 GB / 56 GB/s   NVBandwidth CE
+launch      42 μs
 total       370 ms   memory-bound
 ```
 <!-- /napkin -->
@@ -451,7 +450,7 @@ reaching for a universal tokens-per-second rule.
 
 The working set does not fit one H100, so both estimates are hypothetical
 single-GPU numbers. By capacity alone, `fit` needs at least 3 GPUs. That divides
-the weights and KV, not the per-GPU runtime memory, and dividing the 49 ms step
+the weights and KV, not the per-GPU runtime memory, and dividing the 50 ms step
 by 3 is not a speedup until the communication is added;
 [Tensor parallelism](#tensor-parallelism-device-work-plus-communication) below
 does that with measured NCCL curves.
@@ -473,24 +472,24 @@ fits        no — needs at least 3 GPUs (weights + extra sharded, per-GPU repli
 <!-- napkin example estimate --gpu h100 --dtype bf16 --flops 2.34P --bytes 188GB -->
 ```text
 $ napkin estimate --gpu h100 --dtype bf16 --flops 2.34P --bytes 188GB
-H100 SXM 80GB · bf16 · napkin-bench 2026-10-12
-intensity   12000 FLOP/B   ridge 230 FLOP/B   compute-bound
-compute     3.4 s
+H100 SXM 80GB · bf16 · napkin-bench 2026-12-25
+intensity   12000 FLOP/B   ridge 240 FLOP/B   compute-bound
+compute     3.3 s
 memory      63 ms
-device      3.4 s
-total       3.4 s   compute-bound
+device      3.3 s
+total       3.3 s   compute-bound
 ```
 <!-- /napkin -->
 
 <!-- napkin example estimate --gpu h100 --dtype bf16 --flops 1.17T --bytes 147GB -->
 ```text
 $ napkin estimate --gpu h100 --dtype bf16 --flops 1.17T --bytes 147GB
-H100 SXM 80GB · bf16 · napkin-bench 2026-10-12
-intensity   8 FLOP/B   ridge 230 FLOP/B   memory-bound
+H100 SXM 80GB · bf16 · napkin-bench 2026-12-25
+intensity   8 FLOP/B   ridge 240 FLOP/B   memory-bound
 compute     1.7 ms
-memory      49 ms
-device      49 ms
-total       49 ms   memory-bound
+memory      50 ms
+device      50 ms
+total       50 ms   memory-bound
 ```
 <!-- /napkin -->
 
@@ -503,12 +502,12 @@ parallelism each GPU reads an eighth of the weights and KV per decode step,
 <!-- napkin example estimate --gpu h100 --dtype bf16 --flops 146G --bytes 18.3GB -->
 ```text
 $ napkin estimate --gpu h100 --dtype bf16 --flops 146G --bytes 18.3GB
-H100 SXM 80GB · bf16 · napkin-bench 2026-10-12
-intensity   8 FLOP/B   ridge 230 FLOP/B   memory-bound
+H100 SXM 80GB · bf16 · napkin-bench 2026-12-25
+intensity   8 FLOP/B   ridge 240 FLOP/B   memory-bound
 compute     210 μs
-memory      6.1 ms
-device      6.1 ms
-total       6.1 ms   memory-bound
+memory      6.2 ms
+device      6.2 ms
+total       6.2 ms   memory-bound
 ```
 <!-- /napkin -->
 
@@ -534,12 +533,12 @@ evidence    NCCL 2.27.3 · nccl-tests v2.21.1 (afd59ab) · H100!:8 · 2026-10-12
 <!-- /napkin -->
 
 ```text
-device         6.1 ms    18.3 GB per GPU at the measured HBM rate
+device         6.2 ms    18.3 GB per GPU at the measured HBM rate
 communication  6.2 ms    160 AllReduces × 38.9 μs, latency regime
 total          12 ms     serial: each AllReduce waits for its layer's output
 ```
 
-Eight GPUs give about 4x over the hypothetical one-GPU 49 ms, not 8x, and at
+Eight GPUs give about 4x over the hypothetical one-GPU 50 ms, not 8x, and at
 this batch communication is half the step. The 128 KiB AllReduce sits in the
 latency regime of the curve: dividing it by the 479 GB/s bus bandwidth NCCL
 reaches at 4 GiB would claim 0.48 μs, 80x too fast. The 395 GB/s peer-copy
@@ -644,12 +643,12 @@ The PCIe line is the measured row:
 <!-- napkin example estimate --gpu h100 --dtype bf16 --flops 0 --bytes 0 --h2d 140GB -->
 ```text
 $ napkin estimate --gpu h100 --dtype bf16 --flops 0 --bytes 0 --h2d 140GB
-H100 SXM 80GB · bf16 · napkin-bench 2026-10-12
-intensity   0 FLOP/B   ridge 230 FLOP/B   h2d-bound
+H100 SXM 80GB · bf16 · napkin-bench 2026-12-25
+intensity   0 FLOP/B   ridge 240 FLOP/B   h2d-bound
 compute     0 s
 memory      0 s
 device      0 s
-h2d         2.5 s   1 sync copy: 1 × 8.8 μs + 140 GB / 56 GB/s   NVBandwidth CE
+h2d         2.5 s   1 sync copy: 1 × 5.8 μs + 140 GB / 56 GB/s   NVBandwidth CE
 total       2.5 s   h2d-bound
 ```
 <!-- /napkin -->
@@ -754,8 +753,8 @@ model wait at least 44 s for its weights to stream from blob storage
 the same 10 seconds of work bills 54 s on each GPU:
 
 ```text
-$ napkin cost --gpus 8 --price 3.95 --time 10s --startup 44s
-8 GPUs · $3.95/GPU-hour (--price)
+$ napkin cost --gpus 8 --price 4.29 --time 10s --startup 44s
+8 GPUs · $4.29/GPU-hour (--price)
 busy        10 s per GPU (--time)
 utilization 100% (default; pass --utilization)
 running     10 s = busy / utilization
@@ -764,12 +763,12 @@ idle        0 s (default; pass --idle)
 wall        54 s = startup + running + idle
 billed      54 s per GPU (exact; pass --granularity)
 GPU-hours   0.12 = 8 GPUs × billed
-cost        $0.474 per job
+cost        $0.515 per job
 useful      19% of billed GPU time is busy
 work        none (pass --work or --throughput: a workload rate, never peak FLOPs)
 ```
 
-Loading from local SSD instead (`--startup 26s`) bills 36 s and $0.316, 28%
+Loading from local SSD instead (`--startup 26s`) bills 36 s and $0.343, 28%
 useful. The PCIe step is at most 2.5 s of either startup, so storage is the
 term to shrink: keep weights on fast local disk, or keep a GPU warm.
 
@@ -815,10 +814,10 @@ busy all term, so divide it by the fraction of the term you use.
 | `gcp-b200-spot` | GCP | a4-highgpu-8g, 8x B200, us-central1 | b200 | $39.6336/h for 8 GPUs | $4.95 | spot, preemptible | 2026-11-05 | [cloud.google.com/products/compute/pricing/accelerator-optimized](https://cloud.google.com/products/compute/pricing/accelerator-optimized) |
 | `gcp-b200-1y` | GCP | a4-highgpu-8g, 8x B200, us-central1 | b200 | $88.9272/h for 8 GPUs | $11.1 | 1-year commitment | 2026-11-05 | [cloud.google.com/products/compute/pricing/accelerator-optimized](https://cloud.google.com/products/compute/pricing/accelerator-optimized) |
 | `gcp-b200-3y` | GCP | a4-highgpu-8g, 8x B200, us-central1 | b200 | $56.7072/h for 8 GPUs | $7.09 | 3-year commitment | 2026-11-05 | [cloud.google.com/products/compute/pricing/accelerator-optimized](https://cloud.google.com/products/compute/pricing/accelerator-optimized) |
-| `modal-a100` | Modal | Nvidia A100, 80 GB | a100 | $0.000694/s | $2.5 | on-demand, preemptible | 2026-11-05 | [modal.com/pricing](https://modal.com/pricing) |
-| `modal-h100` | Modal | Nvidia H100 SXM5 | h100 | $0.001097/s | $3.95 | on-demand, preemptible | 2026-11-05 | [modal.com/pricing](https://modal.com/pricing) |
-| `modal-b200` | Modal | Nvidia B200 | b200 | $0.001736/s | $6.25 | on-demand, preemptible | 2026-11-05 | [modal.com/pricing](https://modal.com/pricing) |
-| `modal-b300` | Modal | Nvidia B300 | b300 | $0.001972/s | $7.1 | on-demand, preemptible | 2026-11-05 | [modal.com/pricing](https://modal.com/pricing) |
+| `modal-a100` | Modal | Nvidia A100, 80 GB | a100 | $0.000747/s | $2.69 | on-demand, preemptible | 2026-12-25 | [modal.com/pricing](https://modal.com/pricing) |
+| `modal-h100` | Modal | Nvidia H100 SXM5 | h100 | $0.001192/s | $4.29 | on-demand, preemptible | 2026-12-25 | [modal.com/pricing](https://modal.com/pricing) |
+| `modal-b200` | Modal | Nvidia B200 | b200 | $0.002081/s | $7.49 | on-demand, preemptible | 2026-12-25 | [modal.com/pricing](https://modal.com/pricing) |
+| `modal-b300` | Modal | Nvidia B300 | b300 | $0.002497/s | $8.99 | on-demand, preemptible | 2026-12-25 | [modal.com/pricing](https://modal.com/pricing) |
 
 - `aws-h100`, `aws-b200`: Linux on-demand instance price from the JSON behind https://aws.amazon.com/ec2/pricing/on-demand/. AWS rents whole instances, so the hourly price includes the host CPUs, memory, NVMe, and EFA networking.
 - `aws-h100-1y`, `aws-h100-3y`, `aws-b200-1y`, `aws-b200-3y`: Compute Savings Plan, No Upfront: you commit to the hourly spend for every hour of the term. EC2 Instance Savings Plans are cheaper (p5.48xlarge 1-year $34.6752/h, 3-year $23.77728/h) but lock in the instance family and list no 1-year plan for p6-b200.
@@ -840,11 +839,11 @@ price per GPU-second above.
 <!-- napkin unit-costs -->
 | Work | H100 `aws-h100` | H100 `aws-h100-1y` | H100 `aws-h100-3y` | B200 `aws-b200` | B200 `aws-b200-1y` | B200 `aws-b200-3y` | H100 `azure-h100` | H100 `azure-h100-spot` | H100 `azure-h100-1y` | H100 `gcp-h100` | H100 `gcp-h100-spot` | H100 `gcp-h100-1y` | H100 `gcp-h100-3y` | B200 `gcp-b200-spot` | B200 `gcp-b200-1y` | B200 `gcp-b200-3y` | A100 `modal-a100` | H100 `modal-h100` | B200 `modal-b200` | B300 `modal-b300` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Price per GPU-hour | $6.88 | $5.42 | $5.05 | $14.2 | $11.2 | $10.5 | $12.3 | $2.27 | $7.87 | $11.1 | $6.59 | $7.67 | $4.86 | $4.95 | $11.1 | $7.09 | $2.5 | $3.95 | $6.25 | $7.1 |
-| 1 TB of HBM traffic, read + write counted | $0.0006 | $0.0005 | $0.0005 | $0.0006 | $0.0005 | $0.0005 | $0.001 | $0.0002 | $0.0007 | $0.001 | $0.0006 | $0.0007 | $0.0004 | $0.0002 | $0.0005 | $0.0003 | $0.0004 | $0.0004 | $0.0003 | $0.0003 |
-| 1 TB host ↔ device, pinned, slower direction | $0.03 | $0.03 | $0.03 | $0.07 | $0.06 | $0.05 | $0.06 | $0.01 | $0.04 | $0.06 | $0.03 | $0.04 | $0.02 | $0.02 | $0.06 | $0.04 | $0.03 | $0.02 | $0.03 | $0.04 |
-| 1 TB GPU → GPU over NVLink, two GPUs' share billed | $0.01 | $0.008 | $0.007 | $0.01 | $0.008 | $0.008 | $0.02 | $0.003 | $0.01 | $0.02 | $0.009 | $0.01 | $0.007 | $0.004 | $0.008 | $0.005 | $0.005 | $0.006 | $0.005 | $0.005 |
-| 1 EFLOP of dense BF16 GEMM at the 8192³ rate | $3 | $2 | $2 | $3 | $2 | $2 | $5 | $0.9 | $3 | $4 | $3 | $3 | $2 | $1 | $2 | $1 | $3 | $2 | $1 | $1 |
+| Price per GPU-hour | $6.88 | $5.42 | $5.05 | $14.2 | $11.2 | $10.5 | $12.3 | $2.27 | $7.87 | $11.1 | $6.59 | $7.67 | $4.86 | $4.95 | $11.1 | $7.09 | $2.69 | $4.29 | $7.49 | $8.99 |
+| 1 TB of HBM traffic, read + write counted | $0.0006 | $0.0005 | $0.0005 | $0.0006 | $0.0005 | $0.0004 | $0.001 | $0.0002 | $0.0007 | $0.001 | $0.0006 | $0.0007 | $0.0005 | $0.0002 | $0.0005 | $0.0003 | $0.0004 | $0.0004 | $0.0003 | $0.0004 |
+| 1 TB host ↔ device, pinned, slower direction | $0.03 | $0.03 | $0.03 | $0.07 | $0.06 | $0.05 | $0.06 | $0.01 | $0.04 | $0.06 | $0.03 | $0.04 | $0.02 | $0.02 | $0.06 | $0.04 | $0.03 | $0.02 | $0.04 | $0.04 |
+| 1 TB GPU → GPU over NVLink, two GPUs' share billed | $0.01 | $0.008 | $0.007 | $0.01 | $0.008 | $0.008 | $0.02 | $0.003 | $0.01 | $0.02 | $0.009 | $0.01 | $0.007 | $0.004 | $0.008 | $0.005 | $0.005 | $0.006 | $0.005 | $0.007 |
+| 1 EFLOP of dense BF16 GEMM at the 8192³ rate | $3 | $2 | $2 | $3 | $2 | $2 | $5 | $0.9 | $3 | $4 | $3 | $3 | $2 | $1 | $2 | $1 | $3 | $2 | $2 | $2 |
 
 Each cell is the hours one GPU takes at the rates in `napkin table` and `napkin compare`, times the GPUs billed, times the record's price per GPU-hour, at one significant digit. A record that rents 8 GPUs at a time is divided by 8: the cell is the share of the rental this work uses, not a bill for 1 or 2 GPUs alone. It assumes billing covers only that work at full speed: no startup, idle time, or rounding up to the billing increment, which `napkin cost` adds.
 <!-- /napkin -->
@@ -856,10 +855,10 @@ slower and the GPU is billed while it waits.
 ### Utilization can reverse a price-performance ranking
 
 Ranked by datasheet dense BF16 per dollar at the Modal prices above, a B200
-beats an H100: 2,250 TFLOP/s at $6.25/hour is 360 TFLOP/s per dollar-hour,
-against 990 TFLOP/s at $3.95/hour for 250. Take a compute-bound 1 EFLOP BF16
+beats an H100: 2,250 TFLOP/s at $7.49/hour is 300 TFLOP/s per dollar-hour,
+against 990 TFLOP/s at $4.29/hour for 230. Take a compute-bound 1 EFLOP BF16
 job. `napkin estimate --dtype bf16 --flops 1E --bytes 1TB` gives 1400 s on
-the H100 and 750 s on the B200 at their measured BF16 rates. Modal bills per
+the H100 and 740 s on the B200 at their measured BF16 rates. Modal bills per
 second.
 
 Now suppose the job's steps are too small to fill a B200's 148 SMs, and
@@ -869,17 +868,17 @@ measurements:
 
 | GPU | Price | Busy | Cost at 100% | Utilization | Cost |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| H100 | $3.95/h | 1400 s | $1.54 | 50% | $3.07 |
-| B200 | $6.25/h | 750 s | $1.30 | 30% | $4.34 |
+| H100 | $4.29/h | 1400 s | $1.67 | 50% | $3.34 |
+| B200 | $7.49/h | 740 s | $1.54 | 30% | $5.13 |
 
 ```sh
-napkin cost --gpus 1 --price 3.95 --time 1400s --utilization 0.5 --granularity 1s
-napkin cost --gpus 1 --price 6.25 --time 750s --utilization 0.3 --granularity 1s
+napkin cost --gpus 1 --price 4.29 --time 1400s --utilization 0.5 --granularity 1s
+napkin cost --gpus 1 --price 7.49 --time 740s --utilization 0.3 --granularity 1s
 ```
 
 At full utilization the B200 is cheaper, as the ranking predicts; at these
 utilizations the H100 is. With measured rates, the B200 wins only while its
-utilization stays above `(691 / 3.95) / (1325 / 6.25) ≈ 0.83` of the H100's;
+utilization stays above `(707 / 4.29) / (1343 / 7.49) ≈ 0.92` of the H100's;
 here it is `0.3 / 0.5 = 0.6`.
 
 That break-even ratio needs only each GPU's rate and price, so it can be
@@ -890,24 +889,24 @@ dollar by the B200's:
 <!-- napkin breakeven --gpu h100 --vs b200 --dtype bf16 -->
 | Provider | Terms | H100 per GPU-hour | B200 per GPU-hour | H100 bf16 per dollar | B200 bf16 per dollar | B200 cheaper per job above |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| AWS | on-demand | $6.88 | $14.2 | 360 PFLOP | 330 PFLOP | 1.1× H100's utilization |
-| AWS | 1-year commitment | $5.42 | $11.2 | 460 PFLOP | 430 PFLOP | 1.1× H100's utilization |
-| AWS | 3-year commitment | $5.05 | $10.5 | 490 PFLOP | 460 PFLOP | 1.1× H100's utilization |
-| GCP | spot, preemptible | $6.59 | $4.95 | 380 PFLOP | 960 PFLOP | 0.39× H100's utilization |
-| GCP | 1-year commitment | $7.67 | $11.1 | 320 PFLOP | 430 PFLOP | 0.76× H100's utilization |
-| GCP | 3-year commitment | $4.86 | $7.09 | 510 PFLOP | 670 PFLOP | 0.76× H100's utilization |
-| Modal | on-demand, preemptible | $3.95 | $6.25 | 630 PFLOP | 760 PFLOP | 0.83× H100's utilization |
+| AWS | on-demand | $6.88 | $14.2 | 370 PFLOP | 340 PFLOP | 1.1× H100's utilization |
+| AWS | 1-year commitment | $5.42 | $11.2 | 470 PFLOP | 430 PFLOP | 1.1× H100's utilization |
+| AWS | 3-year commitment | $5.05 | $10.5 | 500 PFLOP | 460 PFLOP | 1.1× H100's utilization |
+| GCP | spot, preemptible | $6.59 | $4.95 | 390 PFLOP | 980 PFLOP | 0.4× H100's utilization |
+| GCP | 1-year commitment | $7.67 | $11.1 | 330 PFLOP | 440 PFLOP | 0.76× H100's utilization |
+| GCP | 3-year commitment | $4.86 | $7.09 | 520 PFLOP | 680 PFLOP | 0.77× H100's utilization |
+| Modal | on-demand, preemptible | $4.29 | $7.49 | 590 PFLOP | 650 PFLOP | 0.92× H100's utilization |
 
-Rates: H100 691 TFLOP/s bf16 (napkin-bench), B200 1.33 PFLOP/s bf16 (napkin-bench). Work per dollar is rate × 3600 s ÷ price per GPU-hour.
+Rates: H100 707 TFLOP/s bf16 (napkin-bench), B200 1.34 PFLOP/s bf16 (napkin-bench). Work per dollar is rate × 3600 s ÷ price per GPU-hour.
 <!-- /napkin -->
 
 The ranking does not survive every price list. On-demand, AWS charges $14.2
 per B200 GPU-hour against $6.88 for an H100, 2.07 times as much, but the B200
-does only 1.92 times the H100's measured BF16 work. At AWS prices the B200
+does only 1.9 times the H100's measured BF16 work. At AWS prices the B200
 costs more per job even at equal utilization, and the job above costs $5.35
-on the H100 against $9.89 on the B200. GCP's spot prices point the other way:
+on the H100 against $9.76 on the B200. GCP's spot prices point the other way:
 a B200 GPU-hour costs less than an H100's, so the B200 stays cheaper per job
-down to 0.39 of the H100's utilization. GCP lists no on-demand B200, and
+down to 0.4 of the H100's utilization. GCP lists no on-demand B200, and
 Azure lists no B200 at all, so neither appears in the on-demand comparison.
 
 As a cross-check, Simon Eskildsen's [napkin-math cost
@@ -1007,8 +1006,9 @@ to see how many metrics do that with no change at all.
   [#32](https://github.com/gpu004/napkin-math-gpu/issues/32), each H2D sample
   also allocated and freed the 4-byte destination, which on `H100!:2` read
   8.9 μs against 6.0 μs for the copy and synchronize alone.
-  - The 2026-10-12 profiles predate the fix, so they include that cost.
-  - The 2026-11-05 repeats very likely include it too. Known: they were captured
+  - The canonical 2026-12-25 profiles ran with the fix. H100 reads 5.8 μs,
+    where the 2026-10-12 profile it replaced read 8.8 μs.
+  - The 2026-11-05 repeats very likely include that cost. Known: they were captured
     from 23:42 to 23:50 UTC, after the fix was merged at 23:33, and did not
     record their harness commit. The commit that first added them, `4b5051e` on
     the branch of [#37](https://github.com/gpu004/napkin-math-gpu/pull/37),

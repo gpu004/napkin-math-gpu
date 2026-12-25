@@ -265,7 +265,7 @@ mod tests {
             "| HBM random read | 300 ns |  |",
             "| HBM copy, read + write counted |  | 3 TB/s |",
             "| Host ↔ device, pinned | 9 μs | 60 GB/s |",
-            "| GPU ↔ GPU, NVLink one-way | 10 μs | 400 GB/s |",
+            "| GPU ↔ GPU, NVLink one-way | 8 μs | 400 GB/s |",
             "| AllReduce, 8 GPUs on NVLink, bus bandwidth | 40 μs | 500 GB/s |",
             "| Dense BF16 GEMM, 8192³ |  | 700 TFLOP/s |",
             "| BF16 GEMM, 8×8192×8192 (decode, 8 tokens) |  | 20 TFLOP/s |",

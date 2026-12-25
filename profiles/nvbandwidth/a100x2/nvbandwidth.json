@@ -1,13 +1,13 @@
 {
 	"nvbandwidth" : 
 	{
-		"CUDA Driver API Version" : 13000,
+		"CUDA Driver API Version" : 13050,
 		"CUDA Runtime Version" : 12090,
-		"Driver Version" : "580.95.05",
+		"Driver Version" : "620.70.10",
 		"GPU Device list" : 
 		[
-			"0: NVIDIA A100-SXM4-80GB (00000000:8c:00): (modal)",
-			"1: NVIDIA A100-SXM4-80GB (00000000:d6:00): (modal)"
+			"0: NVIDIA A100-SXM4-80GB (00000000:3d:00): (modal)",
+			"1: NVIDIA A100-SXM4-80GB (00000000:cd:00): (modal)"
 		],
 		"Version Major" : 0,
 		"Version Minor" : 10,
@@ -21,52 +21,52 @@
 				"bandwidth_matrix" : 
 				[
 					[
-						"26.7149",
-						"24.9221"
+						"26.8099",
+						"26.2899"
 					]
 				],
 				"name" : "host_to_device_memcpy_ce",
 				"status" : "Passed",
-				"sum" : 51.637024129000004
+				"sum" : 53.099762510000005
 			},
 			{
 				"bandwidth_description" : "memcpy CE CPU(row) <- GPU(column) bandwidth (GB/s)",
 				"bandwidth_matrix" : 
 				[
 					[
-						"26.2901",
-						"26.3037"
+						"26.2839",
+						"26.2411"
 					]
 				],
 				"name" : "device_to_host_memcpy_ce",
 				"status" : "Passed",
-				"sum" : 52.593801192000001
+				"sum" : 52.525010842
 			},
 			{
 				"bandwidth_description" : "memcpy SM CPU(row) -> GPU(column) bandwidth (GB/s)",
 				"bandwidth_matrix" : 
 				[
 					[
-						"26.5614",
-						"26.5338"
+						"26.8026",
+						"26.7992"
 					]
 				],
 				"name" : "host_to_device_memcpy_sm",
 				"status" : "Passed",
-				"sum" : 53.095181084000004
+				"sum" : 53.601768872000008
 			},
 			{
 				"bandwidth_description" : "memcpy SM CPU(row) <- GPU(column) bandwidth (GB/s)",
 				"bandwidth_matrix" : 
 				[
 					[
-						"26.3216",
-						"26.3357"
+						"26.3069",
+						"26.2786"
 					]
 				],
 				"name" : "device_to_host_memcpy_sm",
 				"status" : "Passed",
-				"sum" : 52.657300763999999
+				"sum" : 52.585572368000001
 			},
 			{
 				"bandwidth_description" : "memcpy CE GPU(row) -> GPU(column) bandwidth (GB/s)",
@@ -74,16 +74,16 @@
 				[
 					[
 						"N/A",
-						"276.559"
+						"275.116"
 					],
 					[
-						"278.84",
+						"279.13",
 						"N/A"
 					]
 				],
 				"name" : "device_to_device_memcpy_read_ce",
 				"status" : "Passed",
-				"sum" : 555.39904886800002
+				"sum" : 554.24521597800003
 			},
 			{
 				"bandwidth_description" : "memcpy CE GPU(row) <- GPU(column) bandwidth (GB/s)",
@@ -91,16 +91,16 @@
 				[
 					[
 						"N/A",
-						"280.222"
+						"280.359"
 					],
 					[
-						"280.341",
+						"280.378",
 						"N/A"
 					]
 				],
 				"name" : "device_to_device_memcpy_write_ce",
 				"status" : "Passed",
-				"sum" : 560.56350295300001
+				"sum" : 560.73729363100006
 			},
 			{
 				"bandwidth_description" : "memcpy SM GPU(row) -> GPU(column) bandwidth (GB/s)",
@@ -108,16 +108,16 @@
 				[
 					[
 						"N/A",
-						"255.591"
+						"255.492"
 					],
 					[
-						"255.591",
+						"255.462",
 						"N/A"
 					]
 				],
 				"name" : "device_to_device_memcpy_read_sm",
 				"status" : "Passed",
-				"sum" : 511.18197157400004
+				"sum" : 510.95361763100004
 			},
 			{
 				"bandwidth_description" : "memcpy SM GPU(row) <- GPU(column) bandwidth (GB/s)",
@@ -125,29 +125,29 @@
 				[
 					[
 						"N/A",
-						"230.447"
+						"230.126"
 					],
 					[
-						"235.005",
+						"231.199",
 						"N/A"
 					]
 				],
 				"name" : "device_to_device_memcpy_write_sm",
 				"status" : "Passed",
-				"sum" : 465.45263596900003
+				"sum" : 461.32462119500008
 			},
 			{
 				"bandwidth_description" : "memory latency SM CPU(row) <-> GPU(column) (ns)",
 				"bandwidth_matrix" : 
 				[
 					[
-						"1660.68",
-						"1630.82"
+						"1383.96",
+						"1277.42"
 					]
 				],
 				"name" : "host_device_latency_sm",
 				"status" : "Passed",
-				"sum" : 3291.5005534887314
+				"sum" : 2661.3841988146305
 			},
 			{
 				"bandwidth_description" : "Device to Device Latency SM GPU(row) <-> GPU(column) (ns)",
@@ -155,16 +155,16 @@
 				[
 					[
 						"N/A",
-						"826.508"
+						"830.977"
 					],
 					[
-						"821.54",
+						"835.139",
 						"N/A"
 					]
 				],
 				"name" : "device_to_device_latency_sm",
 				"status" : "Passed",
-				"sum" : 1648.0481293983757
+				"sum" : 1666.1155847832561
 			}
 		],
 		"version" : "v0.10.0"

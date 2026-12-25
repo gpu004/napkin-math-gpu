@@ -192,10 +192,10 @@ fn without_query_string(url: &str) -> &str {
 
 /// Renders, for each provider and terms that price both GPUs, the work per
 /// dollar of each and the utilization ratio at which `b` stops being cheaper
-/// per job. At Modal's on-demand prices, H100 at $3.95/h and 691 TFLOP/s bf16
-/// does 630 PFLOP per dollar and B200 at $6.25/h and 1325 TFLOP/s does 760, so
+/// per job. At Modal's on-demand prices, H100 at $4.29/h and 707 TFLOP/s bf16
+/// does 590 PFLOP per dollar and B200 at $7.49/h and 1343 TFLOP/s does 650, so
 /// the B200 is cheaper per job while its utilization stays above
-/// 630 / 760 ≈ 0.83 of the H100's. Above 1, the B200 costs more per job even
+/// 590 / 650 ≈ 0.92 of the H100's. Above 1, the B200 costs more per job even
 /// at equal utilization. Returns `None` when either GPU has no `dtype` rate.
 #[must_use]
 pub fn breakeven(
@@ -925,8 +925,8 @@ pub fn compare(profiles: &[Profile], exact: bool) -> String {
 /// One row per GPU and copy kind with a measured fixed cost: the 4-byte
 /// synchronous copy latency `L`, the bandwidth `P` that `napkin estimate`
 /// charges, and two sizes read off the line `time = L + bytes / P`. On an
-/// H100 with `L = 8.8 μs` and `P = 55.5 GB/s`, a copy stays within 5% of `L`
-/// up to `0.05 × L × P ≈ 24 KB` and takes `2 × L` at `L × P ≈ 490 KB`.
+/// H100 with `L = 5.8 μs` and `P = 55.5 GB/s`, a copy stays within 5% of `L`
+/// up to `0.05 × L × P ≈ 16 KB` and takes `2 × L` at `L × P ≈ 320 KB`.
 fn append_copy_size_table(out: &mut String, profiles: &[Profile], exact: bool) {
     let sig = if exact { 3 } else { 2 };
     let rows: Vec<_> = profiles

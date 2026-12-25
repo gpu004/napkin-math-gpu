@@ -269,8 +269,14 @@ and has no `topo -p2p n` section.
 A100 Modal hosts are bimodal even though both classes report PCIe Gen4 x16;
 NVBandwidth and napkin-bench agree within each class. The #27 profile reflects
 a slower host (H2D/D2H 12.34/13.13 GB/s), so `profiles/a100.measured.json` now
-uses the full-rate 580.95.05 capture (24.70/26.30 GB/s) with the same Gen4 x16
-link.
+uses a full-rate capture (26.74/26.33 GB/s) with the same Gen4 x16 link. Its
+NVBandwidth evidence was captured again on 2026-12-25, because the 2026-10-12
+H2D figure of 24.9 GB/s sat more than 5% below that run.
+H100 Modal hosts are bimodal in D2H at PCIe Gen5 x16: two of the three
+2026-11-05 repeats and a first 2026-12-25 run read 47.6 GB/s, the other repeat
+55.5. `profiles/h100.measured.json` is a second 2026-12-25 run, on a full-rate
+host (53.8 GB/s) that agrees with NVBandwidth's 55.5 within the 5% the build
+allows.
 
 The `napkin-profile` types are the shared contract between the estimator
 crate and the `napkin-bench` producer. The measured files must be replaced

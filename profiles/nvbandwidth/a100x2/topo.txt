@@ -1,7 +1,7 @@
 $ nvidia-smi topo -m
 # exit 255
 	[4mGPU0	GPU1	CPU Affinity	NUMA Affinity	GPU NUMA ID[0m
-Failed to run topology matrix
+Failed to run topology matrix: Unknown Error
 
 
 $ nvidia-smi topo -p2p n
@@ -18,11 +18,12 @@ Legend:
   GNS  = GPU not supported
   TNS  = Topology not supported
   NS   = Not supported
+  DR   = Disabled by regkey
   U    = Unknown
 
 $ nvidia-smi nvlink -s
 # exit 0
-GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-84aa0796-d57d-cfab-c025-7df4a76e69f9)
+GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-eb67672f-3426-0673-086b-81712c595840)
 	 Link 0: 25 GB/s
 	 Link 1: 25 GB/s
 	 Link 2: 25 GB/s
@@ -35,7 +36,7 @@ GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-84aa0796-d57d-cfab-c025-7df4a76e69f9)
 	 Link 9: 25 GB/s
 	 Link 10: 25 GB/s
 	 Link 11: 25 GB/s
-GPU 1: NVIDIA A100-SXM4-80GB (UUID: GPU-06cc408d-659e-84b1-3c57-627c595d4f56)
+GPU 1: NVIDIA A100-SXM4-80GB (UUID: GPU-3a857d01-994c-ac3f-a891-da34ebbeeaa5)
 	 Link 0: 25 GB/s
 	 Link 1: 25 GB/s
 	 Link 2: 25 GB/s

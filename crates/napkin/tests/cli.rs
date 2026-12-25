@@ -425,7 +425,7 @@ fn cost_offer_and_invalid_inputs() {
         "modal-h100",
     ]);
     assert_eq!(code, 0, "{stderr}");
-    assert!(stdout.contains("2026-11-05"), "{stdout}");
+    assert!(stdout.contains("2026-12-25"), "{stdout}");
     assert!(stdout.contains("https://modal.com/pricing"), "{stdout}");
     let (_, stderr, code) = napkin(&["cost", "--gpus", "1", "--time", "10s", "--offer", "unknown"]);
     assert_eq!(code, 2);
@@ -486,8 +486,8 @@ fn breakeven_pairs_each_providers_h100_and_b200_prices() {
     let (stdout, stderr, code) = napkin(&["breakeven"]);
     assert_eq!(code, 0, "{stderr}");
     for row in [
-        "| AWS | on-demand | $6.88 | $14.2 | 360 PFLOP | 330 PFLOP | 1.1× H100's utilization |",
-        "| Modal | on-demand, preemptible | $3.95 | $6.25 | 630 PFLOP | 760 PFLOP | 0.83× H100's utilization |",
+        "| AWS | on-demand | $6.88 | $14.2 | 370 PFLOP | 340 PFLOP | 1.1× H100's utilization |",
+        "| Modal | on-demand, preemptible | $4.29 | $7.49 | 590 PFLOP | 650 PFLOP | 0.92× H100's utilization |",
     ] {
         assert!(stdout.contains(row), "{stdout}");
     }
@@ -506,12 +506,26 @@ fn utilization_reverses_peak_per_dollar_ranking() {
                 "--gpus",
                 "1",
                 "--price",
-                "3.95",
+                "4.29",
                 "--time",
                 "1400s",
                 "--granularity",
                 "1s",
             ][..],
+            "cost        $1.67 per job",
+        ),
+        (
+            &[
+                "cost",
+                "--gpus",
+                "1",
+                "--price",
+                "7.49",
+                "--time",
+                "740s",
+                "--granularity",
+                "1s",
+            ],
             "cost        $1.54 per job",
         ),
         (
@@ -520,21 +534,7 @@ fn utilization_reverses_peak_per_dollar_ranking() {
                 "--gpus",
                 "1",
                 "--price",
-                "6.25",
-                "--time",
-                "750s",
-                "--granularity",
-                "1s",
-            ],
-            "cost        $1.3 per job",
-        ),
-        (
-            &[
-                "cost",
-                "--gpus",
-                "1",
-                "--price",
-                "3.95",
+                "4.29",
                 "--time",
                 "1400s",
                 "--utilization",
@@ -542,7 +542,7 @@ fn utilization_reverses_peak_per_dollar_ranking() {
                 "--granularity",
                 "1s",
             ],
-            "cost        $3.07 per job",
+            "cost        $3.34 per job",
         ),
         (
             &[
@@ -550,15 +550,15 @@ fn utilization_reverses_peak_per_dollar_ranking() {
                 "--gpus",
                 "1",
                 "--price",
-                "6.25",
+                "7.49",
                 "--time",
-                "750s",
+                "740s",
                 "--utilization",
                 "0.3",
                 "--granularity",
                 "1s",
             ],
-            "cost        $4.34 per job",
+            "cost        $5.13 per job",
         ),
     ] {
         let (stdout, stderr, code) = napkin(args);
@@ -605,9 +605,9 @@ fn validate_renders_committed_case_numbers() {
     let (stdout, stderr, code) = napkin(&["validate"]);
     assert_eq!(code, 0, "{stderr}");
     for row in [
-        "| [h100-gemm-bf16](#h100-gemm-bf16) | 11 ms | compute-bound | 11 ms | 1.01 | 0.80–1.25 | within |",
+        "| [h100-gemm-bf16](#h100-gemm-bf16) | 11 ms | compute-bound | 11 ms | 1.03 | 0.80–1.25 | within |",
         "| [h100-pcie-roundtrip](#h100-pcie-roundtrip) | 620 ms | d2h-bound | 3.7 s | 6.02 | 0.90–1.10 | outside (slower) |",
-        "| [h100-tiny-kernels](#h100-tiny-kernels) | 17 ms | launch-bound | 62 ms | 3.64 | 0.50–2.00 | outside (slower) |",
+        "| [h100-tiny-kernels](#h100-tiny-kernels) | 21 ms | launch-bound | 62 ms | 2.93 | 0.50–2.00 | outside (slower) |",
     ] {
         assert!(
             stdout.contains(row),

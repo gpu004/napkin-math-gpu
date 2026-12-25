@@ -241,7 +241,7 @@ fn broken_prices_are_rejected() -> TestResult {
             ),
             (
                 "price record \"modal-a100\" has invalid calendar date \"2026-02-30\"",
-                |prices| replace(&prices.join("modal.json"), "2026-11-05", "2026-02-30"),
+                |prices| replace(&prices.join("modal.json"), "2026-12-25", "2026-02-30"),
             ),
             (
                 "price record \"modal-a100\" has unknown gpu \"t4\"",

@@ -6,9 +6,9 @@ Each case is one real job on Modal. The error ratio is observed time / predicted
 
 | case | predicted | dominant term | observed | observed / predicted | tolerance | verdict |
 | --- | ---: | --- | ---: | ---: | ---: | --- |
-| [h100-gemm-bf16](#h100-gemm-bf16) | 11 ms | compute-bound | 11 ms | 1.01 | 0.80–1.25 | within |
+| [h100-gemm-bf16](#h100-gemm-bf16) | 11 ms | compute-bound | 11 ms | 1.03 | 0.80–1.25 | within |
 | [h100-pcie-roundtrip](#h100-pcie-roundtrip) | 620 ms | d2h-bound | 3.7 s | 6.02 | 0.90–1.10 | outside (slower) |
-| [h100-tiny-kernels](#h100-tiny-kernels) | 17 ms | launch-bound | 62 ms | 3.64 | 0.50–2.00 | outside (slower) |
+| [h100-tiny-kernels](#h100-tiny-kernels) | 21 ms | launch-bound | 62 ms | 2.93 | 0.50–2.00 | outside (slower) |
 
 ## h100-gemm-bf16: Large bf16 GEMM through cuBLAS
 
@@ -30,12 +30,12 @@ One bf16 GEMM C = A·B with M=16384, N=28672, K=8192 (a Llama-3-70B MLP up-proje
 
 ```text
 $ napkin estimate --gpu h100 --dtype bf16 --flops 7696581394432 --bytes 1677721600 --launches 1
-H100 SXM 80GB · bf16 · napkin-bench 2026-10-12
-intensity   4600 FLOP/B   ridge 230 FLOP/B   compute-bound
+H100 SXM 80GB · bf16 · napkin-bench 2026-12-25
+intensity   4600 FLOP/B   ridge 240 FLOP/B   compute-bound
 compute     11 ms
-memory      560 μs
+memory      570 μs
 device      11 ms
-launch      1.7 μs
+launch      2.1 μs
 total       11 ms   compute-bound
 ```
 
@@ -70,7 +70,7 @@ total       11 ms   compute-bound
 
 ### Result
 
-1.01 observed / predicted — **within**.
+1.03 observed / predicted — **within**.
 
 ### Excluded from the estimate
 
@@ -112,13 +112,13 @@ Upload 16 GiB from pinned host memory to GPU 0 as 16 queued 1 GiB copy-engine co
 
 ```text
 $ napkin estimate --gpu h100 --dtype fp32 --flops 0 --bytes 0 --h2d 17179869184 --h2d-copies 16 --d2h 17179869184 --d2h-copies 16 --copy-mode async
-H100 SXM 80GB · fp32 · napkin-bench 2026-10-12
-intensity   0 FLOP/B   ridge 17 FLOP/B   d2h-bound
+H100 SXM 80GB · fp32 · napkin-bench 2026-12-25
+intensity   0 FLOP/B   ridge 18 FLOP/B   d2h-bound
 compute     0 s
 memory      0 s
 device      0 s
-h2d         ≥ 310 ms   16 async copies: 1 × 8.8 μs + 17 GB / 56 GB/s; lower bound: per-copy cost of queued async copies is unmeasured   NVBandwidth CE
-d2h         ≥ 310 ms   16 async copies: 1 × 9.4 μs + 17 GB / 55 GB/s; lower bound: per-copy cost of queued async copies is unmeasured   NVBandwidth CE
+h2d         ≥ 310 ms   16 async copies: 1 × 5.8 μs + 17 GB / 56 GB/s; lower bound: per-copy cost of queued async copies is unmeasured   NVBandwidth CE
+d2h         ≥ 310 ms   16 async copies: 1 × 8.9 μs + 17 GB / 55 GB/s; lower bound: per-copy cost of queued async copies is unmeasured   NVBandwidth CE
 total       ≥ 620 ms   d2h-bound
 ```
 
@@ -159,7 +159,7 @@ total       ≥ 620 ms   d2h-bound
 
 ### Excluded from the estimate
 
-- the host wait: NVBandwidth times copies with CUDA events while a spin kernel holds the stream, so its time excludes the issue and synchronize cost that napkin's one async latency charges (8.8 μs h2d + 9.4 μs d2h)
+- the host wait: NVBandwidth times copies with CUDA events while a spin kernel holds the stream, so its time excludes the issue and synchronize cost that napkin's one async latency charges (5.8 μs h2d + 8.9 μs d2h)
 - NUMA placement: --disableAffinity is required on Modal, so host buffers are not pinned to the GPU's NUMA node
 - pageable memory, which would add a staging copy
 - overlap of upload and download: the job is serial by construction
@@ -214,13 +214,13 @@ A Python loop of 10,000 in-place adds on a one-element fp32 CUDA tensor (x.add_(
 
 ```text
 $ napkin estimate --gpu h100 --dtype fp32 --flops 10000 --bytes 80000 --launches 10000
-H100 SXM 80GB · fp32 · napkin-bench 2026-10-12
-intensity   0.13 FLOP/B   ridge 17 FLOP/B   launch-bound
+H100 SXM 80GB · fp32 · napkin-bench 2026-12-25
+intensity   0.13 FLOP/B   ridge 18 FLOP/B   launch-bound
 compute     0.19 ns
 memory      27 ns
 device      27 ns
-launch      17 ms
-total       17 ms   launch-bound
+launch      21 ms
+total       21 ms   launch-bound
 ```
 
 ### Tolerance, declared before the run
@@ -256,7 +256,7 @@ total       17 ms   launch-bound
 
 ### Result
 
-3.64 observed / predicted — **outside (slower)**.
+2.93 observed / predicted — **outside (slower)**.
 
 ### Excluded from the estimate
 
