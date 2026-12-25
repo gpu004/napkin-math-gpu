@@ -138,10 +138,25 @@ class LandTest(SharedRepository):
         self.commit("new.txt", "new")
         self.head = agent.git("rev-parse", "HEAD", cwd=self.tree)
 
-    def land(self, *states: str) -> str:
-        answers = iter(states)
+    def land(self, *polls: tuple[str | None, str | None, str | None]) -> str:
+        """Each poll is what GitHub shows for `check`, `benchmarks` and CodSpeed."""
+        answers = iter(polls)
+
+        def check_runs(commit: str) -> list[dict]:
+            shown = zip(agent.CHECKS_BEFORE_LANDING, next(answers), strict=True)
+            return [
+                {
+                    "name": name,
+                    "started_at": "1",
+                    "conclusion": None if state == "running" else state,
+                }
+                for name, state in shown
+                if state
+            ]
+
         with (
-            mock.patch.object(agent, "check_state", lambda commit: next(answers)),
+            mock.patch.object(agent, "check_runs", check_runs),
+            mock.patch.object(agent, "ensure_pull_request", lambda branch: "pull request"),
             mock.patch.object(agent.time, "sleep"),
         ):
             return self.call(agent.land)
@@ -149,18 +164,32 @@ class LandTest(SharedRepository):
     def main_on_github(self) -> str:
         return agent.git("ls-remote", "origin", "refs/heads/main", cwd=self.tree).split()[0]
 
-    def test_waits_for_ci_then_moves_main(self) -> None:
-        self.land("missing", "pending", "success")
+    def test_waits_for_ci_and_codspeed_then_moves_main(self) -> None:
+        ok = "success"
+        self.land((None, None, None), (ok, "running", None), (ok, ok, None), (ok, ok, ok))
         self.assertEqual(self.main_on_github(), self.head)
 
     def test_landing_a_second_time_changes_nothing(self) -> None:
-        self.land("success")
+        self.land(("success", "success", "success"))
         self.assertIn("already holds", self.land())
 
     def test_a_red_check_keeps_main_where_it_was(self) -> None:
         with self.assertRaisesRegex(agent.Refused, "failure"):
-            self.land("failure")
+            self.land(("failure", "running", None))
         self.assertNotEqual(self.main_on_github(), self.head)
+
+    def test_a_codspeed_regression_keeps_main_where_it_was(self) -> None:
+        with self.assertRaisesRegex(agent.Refused, "CodSpeed Performance Analysis: failure"):
+            self.land(("success", "success", "failure"))
+        self.assertNotEqual(self.main_on_github(), self.head)
+
+    def test_a_newer_result_replaces_an_older_one(self) -> None:
+        runs = [
+            {"name": "check", "started_at": "2", "conclusion": "success"},
+            {"name": "check", "started_at": "1", "conclusion": "failure"},
+        ]
+        with mock.patch.object(agent, "check_runs", lambda commit: runs):
+            self.assertEqual(agent.check_states("x", ("check",)), {"check": "success"})
 
     def test_a_branch_behind_main_is_refused(self) -> None:
         self.work_in(self.main)

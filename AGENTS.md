@@ -8,7 +8,7 @@ Several agents usually work here at once. `scripts/agent.py` keeps them apart; `
 2. `scripts/agent.py check` after each change. It runs the hooks on the files you changed and prints only failures.
 3. `scripts/agent.py feedback` once CI has run, for failed logs, CodSpeed results and review comments in one place. Fix what it shows, a CodSpeed regression included, or tell the user why it stays.
 4. `scripts/agent.py sync` when `main` has moved. Never resolve a conflict inside a `<!-- napkin ... -->` block by hand.
-5. `scripts/agent.py land` only when the user asks to merge or push to `main`, then `scripts/agent.py finish TOPIC`.
+5. `scripts/agent.py land` only when the user asks to merge or push to `main`, then `scripts/agent.py finish TOPIC`. Never push to `main` yourself: `land` opens the pull request CodSpeed needs, waits for it and CI, then moves `main`. If CodSpeed reports a slowdown, fix it; if it is worth it, ask the user to acknowledge it on CodSpeed and run `land` again.
 
 `scripts/agent.py status` shows every worktree, every open pull request and the files more than one of them changes. Open pull requests and worktrees you did not create belong to someone else: do not push to, close or delete them without asking.
 

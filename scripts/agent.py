@@ -7,12 +7,15 @@ Usage:
     scripts/agent.py check [--cims]      the hooks on your changed files; --cims runs all of them there
     scripts/agent.py sync                merge origin/main and regenerate the generated blocks
     scripts/agent.py feedback [REF]      failed checks, CodSpeed and review comments for a commit
-    scripts/agent.py land                push, wait for CI's `check`, fast-forward main
+    scripts/agent.py land                pull request, wait for CI and CodSpeed, fast-forward main
     scripts/agent.py finish TOPIC        remove a landed worktree and its branches
 
 `start` refuses a topic that an open pull request or worktree already covers:
 two agents once built the same CodSpeed setup (#49 and #50) six minutes apart.
-`land` does nothing when main already holds your commit.
+`land` does nothing when main already holds your commit. It opens a pull request
+because CodSpeed compares a branch with main only there; a push straight to
+main is measured after the slowdown has landed. Nobody has to review it, and
+GitHub marks it merged when main reaches its commit.
 """
 
 import argparse
@@ -29,6 +32,7 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parent.parent
 MAIN = "origin/main"
 REQUIRED_CHECK = "check"
+CHECKS_BEFORE_LANDING = (REQUIRED_CHECK, "benchmarks", "CodSpeed Performance Analysis")
 CI_POLL_S = 10
 CI_TIMEOUT_S = 15 * 60
 FAILURE_LOG_LINES = 60
@@ -167,7 +171,8 @@ def status() -> None:
         print("changed in more than one place:")
     for file, owners in shared.items():
         print(f"  {file}: {', '.join(owners)}")
-    print(f"main {git('rev-parse', '--short', MAIN)}: {check_state(git('rev-parse', MAIN))}")
+    main_state = check_states(git("rev-parse", MAIN), (REQUIRED_CHECK,))[REQUIRED_CHECK]
+    print(f"main {git('rev-parse', '--short', MAIN)}: {main_state}")
 
 
 def only_failures(hook_output: str) -> str:
@@ -265,12 +270,13 @@ def check_runs(commit: str) -> list[dict]:
     return [item for page in pages for item in page["check_runs"]]
 
 
-def check_state(commit: str) -> str:
-    states = [item for item in check_runs(commit) if item["name"] == REQUIRED_CHECK]
-    if not states:
-        return "missing"
-    newest = max(states, key=lambda item: item["started_at"] or "")
-    return newest["conclusion"] or "pending"
+def check_states(commit: str, names: tuple[str, ...]) -> dict[str, str]:
+    """The newest state of each named check, "missing" before it first appears."""
+    states = dict.fromkeys(names, "missing")
+    for item in sorted(check_runs(commit), key=lambda item: item["started_at"] or ""):
+        if item["name"] in states:
+            states[item["name"]] = item["conclusion"] or "pending"
+    return states
 
 
 def readable(markdown: str) -> str:
@@ -315,6 +321,35 @@ def feedback(ref: str) -> None:
                 print(readable(review["body"]))
 
 
+def ensure_pull_request(branch: str) -> str:
+    found = gh_json("pr", "list", "--head", branch, "--base", "main", "--json", "url")
+    if found:
+        return found[0]["url"]
+    title = git("log", "-1", "--format=%s")
+    body = git("log", "--reverse", "--format=### %s%n%n%b", f"{MAIN}..HEAD")
+    create = ("gh", "pr", "create", "--base", "main", "--head", branch)
+    return run(*create, "--title", title, "--body", body).splitlines()[-1]
+
+
+def wait_until_checks_pass(commit: str) -> None:
+    deadline = time.monotonic() + CI_TIMEOUT_S
+    while True:
+        states = check_states(commit, CHECKS_BEFORE_LANDING)
+        waiting = [name for name, state in states.items() if state in ("missing", "pending")]
+        failed = [
+            f"{name}: {state}"
+            for name, state in states.items()
+            if name not in waiting and state != "success"
+        ]
+        if failed:
+            raise Refused(f"{', '.join(failed)}; run scripts/agent.py feedback")
+        if not waiting:
+            return
+        if time.monotonic() > deadline:
+            raise Refused(f"still waiting for {', '.join(waiting)}; run land again to keep waiting")
+        time.sleep(CI_POLL_S)
+
+
 def land() -> None:
     branch = git("branch", "--show-current")
     if not branch.startswith("agents/"):
@@ -329,13 +364,8 @@ def land() -> None:
     if not is_ancestor(MAIN, commit):
         raise Refused("main moved on; run scripts/agent.py sync, then check, then land")
     git("push", "-q", "--set-upstream", "origin", branch)
-    deadline = time.monotonic() + CI_TIMEOUT_S
-    while (state := check_state(commit)) in ("missing", "pending"):
-        if time.monotonic() > deadline:
-            raise Refused("CI did not finish in 15 minutes; run land again to keep waiting")
-        time.sleep(CI_POLL_S)
-    if state != "success":
-        raise Refused(f"CI's {REQUIRED_CHECK} ended in {state}; run scripts/agent.py feedback")
+    print(ensure_pull_request(branch))
+    wait_until_checks_pass(commit)
     git("push", "-q", "origin", f"{commit}:refs/heads/main")
     print(f"main is now {commit[:7]}")
 
