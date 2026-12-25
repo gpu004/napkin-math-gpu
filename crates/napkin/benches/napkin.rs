@@ -25,13 +25,14 @@ const COLLECTIVES_JSON: &str = include_str!(concat!(env!("OUT_DIR"), "/collectiv
 const PRICES_JSON: &str = include_str!(concat!(env!("OUT_DIR"), "/prices.json"));
 
 fn main() {
-    // The built-in profiles and prices are parsed once per process, on first
-    // use. Parsing them here keeps that one-off cost out of the first sample
-    // of whichever benchmark happens to run first.
+    parse_embedded_data_before_the_first_sample();
+    divan::main();
+}
+
+fn parse_embedded_data_before_the_first_sample() {
     or_exit(profile::builtin());
     or_exit(profile::collectives());
     or_exit(price::builtin());
-    divan::main();
 }
 
 /// Returns the value, or prints the error and ends the run with a failure.

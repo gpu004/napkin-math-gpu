@@ -42,6 +42,12 @@ repos:
         language: system
         pass_filenames: false
         files: ^modal/bench(_test)?\.py$
+      - id: agent-tools-test
+        name: scripts/agent.py and scripts/cims.py tests
+        entry: uv run --only-dev --locked python scripts/agent_test.py
+        language: system
+        pass_filenames: false
+        files: ^scripts/(agent|cims|agent_test)\.py$
       - id: lint-arch
         name: architecture lint
         entry: sh scripts/lint-arch.sh

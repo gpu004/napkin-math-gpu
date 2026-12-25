@@ -38,8 +38,6 @@ const UNIT_COSTS: [UnitCost; 4] = [
                 .map(|gbps| TB / (gbps * 1e9))
         },
     },
-    // A peer copy needs both GPUs of the pair, as in `modal run ... --gpu
-    // H100!:2`, and the rental bills both for the whole copy.
     UnitCost {
         name: "1 TB GPU → GPU over NVLink, two GPUs' share billed",
         gpus_billed: 2,
@@ -135,7 +133,8 @@ mod tests {
         measured.g2g_gbps = Some(500.0);
         measured.compute_tflops.insert(Dtype::Bf16, 1000.0);
         let mut record = crate::price::find("modal-h100").unwrap().clone();
-        record.amount = 1.0;
+        let dollars_per_gpu_second = 1.0;
+        record.amount = dollars_per_gpu_second;
         record.per = crate::price::Per::Second;
         let table = unit_costs(&[profile], &[record]);
         let rows = table_rows(&table);
@@ -144,13 +143,9 @@ mod tests {
             rows[1..],
             [
                 vec!["Price per GPU-hour", "$3600"],
-                // 1 TB / 1000 GB/s = 1 s at $1/s.
                 vec!["1 TB of HBM traffic, read + write counted", "$1"],
-                // The slower direction, 50 GB/s: 20 s.
                 vec!["1 TB host ↔ device, pinned, slower direction", "$20"],
-                // 1 TB / 500 GB/s = 2 s on each of two billed GPUs.
                 vec!["1 TB GPU → GPU over NVLink, two GPUs' share billed", "$4"],
-                // 10¹⁸ FLOP / 10¹⁵ FLOP/s = 1000 s.
                 vec!["1 EFLOP of dense BF16 GEMM at the 8192³ rate", "$1000"],
             ]
         );

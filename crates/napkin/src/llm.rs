@@ -239,10 +239,7 @@ mod tests {
         NonZeroU64::new(value).unwrap()
     }
 
-    // Every dimension is a small integer, at most a few hundred, and `params`
-    // is at most `1e5`. Products such as `2 × L × H × dh × B × S²` then stay
-    // under `2^53`, so the f64 formulas are exact integer arithmetic.
-    fn draw_model(tc: &TestCase) -> (Model, Workload) {
+    fn draw_model_small_enough_for_exact_f64_products(tc: &TestCase) -> (Model, Workload) {
         let layers = tc.draw(gs::integers::<u64>().min_value(1).max_value(32));
         let kv_heads = tc.draw(gs::integers::<u64>().min_value(1).max_value(8));
         let groups = tc.draw(gs::integers::<u64>().min_value(1).max_value(4));
@@ -395,7 +392,7 @@ mod tests {
 
     #[hegel::test]
     fn recipe_matches_the_parameter_and_attention_counts(tc: TestCase) {
-        let (model, workload) = draw_model(&tc);
+        let (model, workload) = draw_model_small_enough_for_exact_f64_products(&tc);
         let derived = recipe(&model, &workload).unwrap();
         let layers = dim(model.layers);
         let hidden = dim(model.hidden);
@@ -465,11 +462,9 @@ mod tests {
         );
     }
 
-    // `heads = groups × kv_heads + remainder`, with `remainder` in
-    // `1..kv_heads`, so the GQA group count is never an integer.
     #[hegel::test]
     fn non_integral_gqa_groups_are_rejected(tc: TestCase) {
-        let (mut model, workload) = draw_model(&tc);
+        let (mut model, workload) = draw_model_small_enough_for_exact_f64_products(&tc);
         let kv_heads = tc.draw(gs::integers::<u64>().min_value(2).max_value(16));
         let groups = tc.draw(gs::integers::<u64>().min_value(0).max_value(8));
         let remainder = tc.draw(gs::integers::<u64>().min_value(1).max_value(kv_heads - 1));

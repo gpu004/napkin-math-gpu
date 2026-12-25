@@ -314,13 +314,13 @@ mod tests {
 
     use super::*;
 
-    // `1e-9` is many orders above an f64 ulp at the magnitudes these tests
-    // draw, and far below a one-digit change.
+    const RELATIVE_FLOAT_NOISE: f64 = 1e-9;
+
     fn near(actual: f64, expected: f64) {
         let difference = (actual - expected).abs();
         let scale = actual.abs().max(expected.abs()).max(1e-12);
         assert!(
-            difference <= 1e-9 * scale,
+            difference <= RELATIVE_FLOAT_NOISE * scale,
             "{actual} differs from {expected} by {difference}"
         );
     }
@@ -413,10 +413,10 @@ mod tests {
         assert_eq!(fmt_sig(1e18, 2), "1000000000000000000");
     }
 
-    // 114159.5 is a tie at six digits and rounds up to 114160. Divided by
-    // 1e3 first, it becomes the f64 just below 114.1595, which rounds down.
     #[test]
     fn decimal_prefixes_round_ties_like_the_unscaled_value() {
+        let divided_before_rounding = fmt_sig(114_159.5 / 1e3, 6);
+        assert_eq!(divided_before_rounding, "114.159");
         assert_eq!(fmt_si(114_159.5, 6), "114.16K");
         assert_eq!(fmt_count(114_159.5, 6), "114.16K");
         assert_eq!(fmt_bytes(114_159.5, 6), "114.16 KB");
@@ -438,9 +438,6 @@ mod tests {
         }
     }
 
-    // Magnitudes stay in `[1e-6, 1e12]` and significance in `1..=6`. One
-    // significant digit may move a value by up to half a power of ten, which
-    // is a relative error of `0.5 × 10^(1 − sig)`.
     #[hegel::test]
     fn round_sig_stays_within_half_an_ulp_and_is_idempotent(tc: TestCase) {
         let magnitude = tc.draw(gs::floats::<f64>().min_value(1e-6).max_value(1e12));
@@ -454,16 +451,15 @@ mod tests {
         assert!(rounded.is_sign_negative() == value.is_sign_negative() || rounded == 0.0);
         assert!(rounded.is_finite());
         near(round_sig(rounded, sig), rounded);
-        let tolerance = 0.5 * 10_f64.powi(1 - i32::try_from(sig).unwrap_or(1));
+        let half_a_unit_in_the_last_shown_digit =
+            0.5 * 10_f64.powi(1 - i32::try_from(sig).unwrap_or(1));
         let relative = (rounded - value).abs() / value.abs();
         assert!(
-            relative <= tolerance * (1.0 + 1e-6),
-            "round_sig({value}, {sig}) = {rounded}, relative error {relative}, half-ulp {tolerance}"
+            relative <= half_a_unit_in_the_last_shown_digit * (1.0 + 1e-6),
+            "round_sig({value}, {sig}) = {rounded}, relative error {relative}, half-ulp {half_a_unit_in_the_last_shown_digit}"
         );
     }
 
-    // The printed SI form uses the same decimal prefixes `parse_number` reads,
-    // so parsing it recovers `round_sig`, not the unrounded input.
     #[hegel::test]
     fn printed_si_quantities_parse_back_to_their_rounded_value(tc: TestCase) {
         let magnitude = tc.draw(gs::floats::<f64>().min_value(1.0).max_value(1e12));
@@ -478,8 +474,6 @@ mod tests {
         near(parsed, round_sig(value, sig));
     }
 
-    // A coefficient times a named scale. `B` means 10^9 only for counts;
-    // binary prefixes are exact powers of 1024.
     #[hegel::test]
     fn unit_suffix_multiplies_the_coefficient(tc: TestCase) {
         let coefficient = tc.draw(gs::integers::<u32>().min_value(0).max_value(10_000));

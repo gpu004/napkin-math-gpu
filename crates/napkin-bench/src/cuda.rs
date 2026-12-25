@@ -170,6 +170,11 @@ fn cuda_rounds(
 /// catch the boost and later rounds catch the cap. Running `op` for `warmup`
 /// first and then sizing every round to last about `round` reports the
 /// sustained rate and averages each round over the controller's swings.
+///
+/// The first batch pays one-time setup (cuBLAS loads its kernels lazily, which
+/// took over a second on B300), so it neither counts towards the warm-up nor
+/// sizes the rounds; otherwise a 0.7 ms GEMM was sized as a 100 ms one and
+/// every "200 ms" round lasted 7 ms.
 fn sustained_rounds(
     ctx: &Arc<CudaContext>,
     stream: &Arc<CudaStream>,
@@ -179,10 +184,6 @@ fn sustained_rounds(
     mut op: impl FnMut() -> Result<(), BenchError>,
 ) -> Result<Vec<(f64, Window)>, BenchError> {
     const BATCH: u32 = 10;
-    // The first batch pays one-time setup (cuBLAS loads its kernels lazily,
-    // which took over a second on B300), so it neither counts towards the
-    // warm-up nor sizes the rounds; otherwise a 0.7 ms GEMM was sized as a
-    // 100 ms one and every "200 ms" round lasted 7 ms.
     let mut warm_since = None;
     let per_call = loop {
         let batch_start = Instant::now();
@@ -1015,10 +1016,10 @@ fn enable_peer(from: &Arc<CudaContext>, to: &Arc<CudaContext>) -> Result<(), Ben
     Ok(())
 }
 
-// Device memory from cuMemAlloc, freed on drop. Peer copies need this
-// rather than stream-ordered pool allocations: cuCtxEnablePeerAccess does
-// not cover pool memory, so cuMemcpyPeerAsync on pool buffers is silently
-// staged through the host at roughly PCIe speed (~37 GB/s instead of ~400).
+/// Device memory from cuMemAlloc, freed on drop. Peer copies need this
+/// rather than stream-ordered pool allocations: cuCtxEnablePeerAccess does
+/// not cover pool memory, so cuMemcpyPeerAsync on pool buffers is silently
+/// staged through the host at roughly `PCIe` speed (~37 GB/s instead of ~400).
 struct PeerBuffer {
     ctx: Arc<CudaContext>,
     ptr: dsys::CUdeviceptr,
@@ -1234,14 +1235,10 @@ pub(crate) fn run(
     let d2h_gbps = copy_bytes / (d2h_ms / 1e3) / 1e9;
     progress("d2h", &format!("{d2h_gbps:.0} GB/s"));
 
-    // Allocate the destination once, outside the timed loop: allocating it
-    // per copy adds a cuMemAllocAsync and a cuMemFreeAsync to every sample.
-    // On `H100!:2` that read 8.9 μs against 6.0 μs for the copy and
-    // synchronize alone (#32).
-    let mut h2d_dst = stream0.alloc_zeros::<f32>(1)?;
+    let mut h2d_dst_allocated_once = stream0.alloc_zeros::<f32>(1)?;
     let h2d_lat = wall_samples(5, 20, cfg.rounds, || {
         let one = [1.0f32];
-        stream0.memcpy_htod(&one, &mut h2d_dst)?;
+        stream0.memcpy_htod(&one, &mut h2d_dst_allocated_once)?;
         stream0.synchronize()?;
         Ok(())
     })?;
@@ -1413,10 +1410,6 @@ pub(crate) fn run(
         if peer_supported(&ctx0, &ctx1)? && peer_supported(&ctx1, &ctx0)? {
             enable_peer(&ctx0, &ctx1)?;
             enable_peer(&ctx1, &ctx0)?;
-            // Peer copies must use cuMemAlloc memory, not stream-ordered pool
-            // allocations: cuCtxEnablePeerAccess does not cover pool memory, so
-            // cuMemcpyPeerAsync on pool buffers is silently staged through the
-            // host at roughly PCIe speed (~37 GB/s measured instead of ~400).
             let peer_bytes = cfg.copy_mib * MIB;
             let peer_elems = peer_bytes / 4;
             let pattern = random_f32(peer_elems, 0xFEED);

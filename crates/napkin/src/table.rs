@@ -151,11 +151,7 @@ pub fn prices(records: &[PriceRecord]) -> String {
             .source
             .strip_prefix("https://")
             .unwrap_or(&record.source);
-        // The Azure API query string is longer than the rest of the row; the
-        // link keeps it.
-        let source_text = source_text
-            .split_once('?')
-            .map_or(source_text, |(path, _)| path);
+        let source_text = without_query_string(source_text);
         let source = format!("[{source_text}]({})", record.source);
         let id = format!("`{}`", record.id);
         emit(
@@ -188,6 +184,10 @@ pub fn prices(records: &[PriceRecord]) -> String {
         let _ = writeln!(out, "- {ids}: {note}");
     }
     out
+}
+
+fn without_query_string(url: &str) -> &str {
+    url.split_once('?').map_or(url, |(path, _)| path)
 }
 
 /// Renders, for each provider and terms that price both GPUs, the work per
@@ -1486,8 +1486,6 @@ mod tests {
             .samples_ms
             .insert("g2g_forward_gbps".to_owned(), vec![1.0, 1.25]);
 
-        // With NVBandwidth active, transfer throughput comes from NVBandwidth CE
-        // (not napkin-bench), while transfer latency still comes from napkin-bench.
         let with_nvbw = numbers(&profile, false).unwrap();
         let h2d_row = with_nvbw
             .lines()
@@ -1519,8 +1517,6 @@ mod tests {
             "footnote must not cite napkin-bench G2G bandwidth when NVBandwidth is displayed: {footnote}"
         );
 
-        // Without NVBandwidth, transfer throughput comes from napkin-bench and
-        // both the cells and the footnote must carry †.
         profile.nvbandwidth = None;
         let without_nvbw = numbers(&profile, false).unwrap();
         let h2d_row = without_nvbw

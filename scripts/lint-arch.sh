@@ -32,10 +32,16 @@ if [ -n "$local_uses" ]; then
 $local_uses" "move imports to file scope; nested modules may keep their imports"
 fi
 
-py_comments=$(grep -n '^\s*#' modal/*.py || true)
+py_comments=$(grep -nE '^[[:space:]]*#([^!]|$)' modal/*.py scripts/*.py || true)
 if [ -n "$py_comments" ]; then
-  hit "# comments in modal/*.py:
-$py_comments" "keep only the module docstring; the launchers stay self-explanatory"
+  hit "# comments in Python:
+$py_comments" "rename or extract until the code says it; what callers must know goes in a docstring"
+fi
+
+rs_comments=$(grep -rnE --include='*.rs' '^[[:space:]]*//([^/!]|$)|[;,{}()][[:space:]]+//([^/!]|$)' crates/ || true)
+if [ -n "$rs_comments" ]; then
+  hit "// comments in Rust:
+$rs_comments" "say it in a name, a type, an error message or a test. A fact about something this repo cannot change (CUDA, NVML, NCCL, a cloud API) goes in a /// doc on the item it constrains"
 fi
 
 unsafe_files=$(grep -rln --include='*.rs' -E 'unsafe[ \t({]' crates/ | grep -v 'crates/napkin-bench/src/cuda.rs' || true)

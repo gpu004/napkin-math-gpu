@@ -217,10 +217,9 @@ fn validate_test_json(
             collective.binary()
         ));
     }
-    // The JSON describes only MPI rank 0's process: two machines running
-    // `-g 8` each report ngpus 8, nthreads 1 for 16 ranks.
-    let per_process = u64::from(document.config.ngpus) * u64::from(document.config.nthreads);
-    if per_process * u64::from(processes) != u64::from(ranks) {
+    let ranks_in_mpi_rank_0s_process =
+        u64::from(document.config.ngpus) * u64::from(document.config.nthreads);
+    if ranks_in_mpi_rank_0s_process * u64::from(processes) != u64::from(ranks) {
         return Err(format!(
             "{} rank mismatch: {} GPUs × {} threads × {processes} processes does not match {ranks} ranks",
             collective.binary(),
@@ -576,8 +575,6 @@ mod tests {
 
     #[test]
     fn counts_ranks_across_mpi_processes() -> Result<(), String> {
-        // `mpirun -np 2 all_reduce_perf -g 8` across two machines: rank 0's
-        // JSON says 8 GPUs, 1 thread, yet the ring spans 16 GPUs.
         let document: TestJson =
             serde_json::from_str(&REDUCE.replace(r#""ngpus": 2"#, r#""ngpus": 8"#))
                 .map_err(|error| error.to_string())?;

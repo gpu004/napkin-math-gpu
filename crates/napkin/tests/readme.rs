@@ -81,22 +81,23 @@ fn readme_price_comparison_follows_from_records() -> Result<(), Box<dyn std::err
     let h100_gcp_spot = price::find("gcp-h100-spot")?.per_gpu_hour();
     let b200_gcp_spot = price::find("gcp-b200-spot")?.per_gpu_hour();
     let (h100, b200) = (bf16_tflops("h100")?, bf16_tflops("b200")?);
-    // The utilization example's 1400 s at 50% on the H100 and 750 s at 30%
-    // on the B200, billed at AWS on-demand prices.
-    let job_cost = |busy_s: f64, utilization: f64, per_gpu_hour: f64| {
+    let utilization_example_cost = |busy_s: f64, utilization: f64, per_gpu_hour: f64| {
         busy_s / utilization * per_gpu_hour / 3600.0
     };
-    // (text in README.md, value from the records, significant digits shown,
-    // value shown)
-    for (text, value, sig, shown) in [
+    for (text, value, significant_digits, shown) in [
         ("AWS charges $14.2", b200_aws, 3, 14.2),
         ("against $6.88 for an H100", h100_aws, 3, 6.88),
         ("2.07 times as much", b200_aws / h100_aws, 3, 2.07),
         ("only 1.92 times the H100's", b200 / h100, 3, 1.92),
-        ("costs $5.35", job_cost(1400.0, 0.5, h100_aws), 3, 5.35),
+        (
+            "costs $5.35",
+            utilization_example_cost(1400.0, 0.5, h100_aws),
+            3,
+            5.35,
+        ),
         (
             "against $9.89 on the B200",
-            job_cost(750.0, 0.3, b200_aws),
+            utilization_example_cost(750.0, 0.3, b200_aws),
             3,
             9.89,
         ),
@@ -116,7 +117,7 @@ fn readme_price_comparison_follows_from_records() -> Result<(), Box<dyn std::err
     ] {
         assert!(readme.contains(text), "README.md no longer says {text:?}");
         assert!(
-            (round_sig(value, sig) - shown).abs() < 1e-9,
+            (round_sig(value, significant_digits) - shown).abs() < 1e-9,
             "README.md says {text:?} but the records give {value}"
         );
     }
@@ -137,8 +138,8 @@ fn readme_copy_sizes_match_h100_profile() -> Result<(), Box<dyn std::error::Erro
     let rates = profile::find("h100")?.rates(false);
     let latency_us = rates.h2d_latency_us.ok_or("h100 has no h2d latency")?;
     let gbps = rates.h2d.ok_or("h100 has no h2d rate")?.gbps;
-    // μs × GB/s = 10⁻⁶ s × 10⁹ B/s = 10³ B, so the product is in KB.
-    let break_even_kb = latency_us * gbps;
+    let break_even_bytes = (latency_us / 1e6) * (gbps * 1e9);
+    let break_even_kb = break_even_bytes / 1e3;
     let text = format!(
         "about {} KB and {} KB",
         round_sig(napkin::table::SPREAD_FLAG * break_even_kb, 1),
@@ -374,9 +375,11 @@ fn cross_machine_example_follows_from_curves_and_network() -> Result<(), Box<dyn
     let reduce_scatter = eight_h100s(Collective::ReduceScatter, gradients)?;
     let all_gather = eight_h100s(Collective::AllGather, gradients)?;
     let all_reduce = eight_h100s(Collective::AllReduce, gradients)?;
-    // A two-rank AllReduce sends 2(n-1)/n = 1× its shard, in two steps.
     let shard = gradients / f64::from(network.gpus_per_node);
-    let wire = shard / rate + 2.0 * latency;
+    let machines = 2.0;
+    let bytes_sent = shard * 2.0 * (machines - 1.0) / machines;
+    let steps = 2.0 * (machines - 1.0);
+    let wire = bytes_sent / rate + steps * latency;
     let serial = reduce_scatter + wire + all_gather;
     let pipelined = reduce_scatter.max(wire).max(all_gather);
     assert!(same(round_sig(ms(reduce_scatter), 3), 10.6));
@@ -466,11 +469,8 @@ fn readme_weight_loading_follows_from_cited_rates() -> Result<(), Box<dyn std::e
     const GIB: f64 = 1_073_741_824.0;
     const MIB: f64 = 1_048_576.0;
     const WEIGHTS: f64 = 70e9 * 16.0 / 8.0;
-    // The prose divides by the rounded rates in its table, as a reader would
-    // on paper: 140 GB / 3.2 GB/s is 44 s, while the unrounded 3 GiB/s gives
-    // 43.5 s.
-    const BLOB: f64 = 3.2e9;
-    const SSD: f64 = 5.4e9;
+    const BLOB_AS_ROUNDED_IN_PROSE: f64 = 3.2e9;
+    const SSD_AS_ROUNDED_IN_PROSE: f64 = 5.4e9;
     const PCIE: f64 = 56e9;
     const ONE_CONNECTION: f64 = 100.0 * MIB;
     let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"))?;
@@ -480,14 +480,22 @@ fn readme_weight_loading_follows_from_cited_rates() -> Result<(), Box<dyn std::e
         .h2d
         .ok_or("h100 has no published h2d rate")?;
     assert_eq!(h2d.basis, Basis::Nvbandwidth);
-    let blob_s = WEIGHTS / BLOB;
-    let ssd_s = WEIGHTS / SSD;
+    let blob_s = WEIGHTS / BLOB_AS_ROUNDED_IN_PROSE;
+    let ssd_s = WEIGHTS / SSD_AS_ROUNDED_IN_PROSE;
     let pcie_s = WEIGHTS / PCIE;
-    // (text in README.md, value from the cited rates, significant digits
-    // shown, value shown)
-    for (text, value, sig, shown) in [
-        ("| 3 GiB/s = 3.2 GB/s |", 3.0 * GIB / 1e9, 2, BLOB / 1e9),
-        ("| 5 GiB/s = 5.4 GB/s |", 5.0 * GIB / 1e9, 2, SSD / 1e9),
+    for (text, value, significant_digits, shown) in [
+        (
+            "| 3 GiB/s = 3.2 GB/s |",
+            3.0 * GIB / 1e9,
+            2,
+            BLOB_AS_ROUNDED_IN_PROSE / 1e9,
+        ),
+        (
+            "| 5 GiB/s = 5.4 GB/s |",
+            5.0 * GIB / 1e9,
+            2,
+            SSD_AS_ROUNDED_IN_PROSE / 1e9,
+        ),
         (
             "| Host → device, pinned | 56 GB/s |",
             h2d.gbps,
@@ -530,7 +538,7 @@ fn readme_weight_loading_follows_from_cited_rates() -> Result<(), Box<dyn std::e
     ] {
         assert!(readme.contains(text), "README.md no longer says {text:?}");
         assert!(
-            same(round_sig(value, sig), shown),
+            same(round_sig(value, significant_digits), shown),
             "{text:?}: the cited rates give {value}, not {shown}"
         );
     }
@@ -692,9 +700,7 @@ fn problem_answers_follow_from_teaching_constants() -> Result<(), Box<dyn std::e
     let ridge = F / M;
     let sparse_ridge = 1979e12 / 3.35e12;
     let dense_ceiling_ridge = 990e12 / 3.35e12;
-    // (text in PROBLEMS.md, value from the teaching constants, significant
-    // digits shown, value shown)
-    for (text, value, sig, shown) in [
+    for (text, value, significant_digits, shown) in [
         (
             "1 GiB      = 2³⁰ B = 1.07 × 10⁹ B = 1.07 GB",
             GIB / 1e9,
@@ -895,7 +901,7 @@ fn problem_answers_follow_from_teaching_constants() -> Result<(), Box<dyn std::e
             "PROBLEMS.md no longer says {text:?}"
         );
         assert!(
-            same(round_sig(value, sig), shown),
+            same(round_sig(value, significant_digits), shown),
             "{text:?}: the teaching constants give {value}, not {shown}"
         );
     }

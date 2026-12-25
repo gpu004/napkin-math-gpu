@@ -173,9 +173,6 @@ mod tests {
         );
     }
 
-    // Fails when a profile lists NVLink one way instead of both directions
-    // summed: an H100 entered as 450 GB/s would get a 225 GB/s ceiling, below
-    // the 395 GB/s it measures.
     #[test]
     fn measured_g2g_rates_stay_below_the_one_way_ceiling() {
         for profile in builtin().unwrap() {

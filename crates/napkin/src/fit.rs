@@ -152,10 +152,6 @@ mod tests {
         assert!(error.to_string().contains("leave no usable memory"));
     }
 
-    // Parameters stay in `[1e6, 1e11]`, bits are a storage width, headroom is
-    // in `[0, 0.5]`, and per-GPU overhead is at most 40% of HBM. On the H100
-    // that leaves `per_gpu < usable`, so `fit` returns a count rather than
-    // the "no usable memory" error.
     #[hegel::test]
     fn gpu_count_is_the_sharded_working_set_rounded_up(tc: TestCase) {
         let h100 = find("h100").expect("built-in H100 profile");
@@ -168,7 +164,8 @@ mod tests {
                 .max_value(h100.memory_gb * 1e9 * 0.4),
         );
         let headroom = tc.draw(gs::floats::<f64>().min_value(0.0).max_value(0.5));
-        let fitted = fit(h100, params, bits, extra, per_gpu, headroom).expect("bounded fit");
+        let fitted = fit(h100, params, bits, extra, per_gpu, headroom)
+            .expect("40% per-GPU overhead under 50% headroom leaves usable memory");
 
         let weight_bytes = params * bits / 8.0;
         let usable = h100.memory_gb * 1e9 * (1.0 - headroom);
