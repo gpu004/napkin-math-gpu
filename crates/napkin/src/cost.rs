@@ -172,9 +172,6 @@ mod tests {
         );
     }
 
-    // Times stay inside `[0, 1e5]` seconds, utilization inside `[0.05, 1]`,
-    // and the price inside `[0.01, 100]` USD per GPU-hour, so every product
-    // is finite and the `1e-9` relative comparison is not an ulp comparison.
     fn draw_job(tc: &TestCase) -> (Job, f64) {
         let job = Job {
             gpus: tc.draw(gs::integers::<u32>().min_value(1).max_value(64)),
@@ -251,8 +248,7 @@ mod tests {
 
     #[test]
     fn short_duration_bills_at_least_one_quantum_and_never_underbills_wall_time() {
-        // A 3 us kernel billed on a 1 h quantum must bill 1 h, not snap down to 0 and error.
-        let short = Job {
+        let three_us_kernel_on_a_1h_quantum = Job {
             gpus: 1,
             busy_s: 3e-6,
             utilization: 1.0,
@@ -261,12 +257,12 @@ mod tests {
             granularity_s: Some(3600.0),
             work: None,
         };
-        let billed = cost(&short, 3.95).expect("short kernel under 1 h quantum must succeed");
+        let billed = cost(&three_us_kernel_on_a_1h_quantum, 3.95)
+            .expect("short kernel under 1 h quantum must succeed");
         assert_eq!(billed.billed_s, 3600.0);
         assert!(billed.cost > 0.0 && billed.useful > 0.0 && billed.useful <= 1.0);
 
-        // 60 s startup + 50 ns busy time exceeds one 60 s quantum and must bill two quanta.
-        let over_quantum = Job {
+        let one_quantum_plus_50_ns = Job {
             gpus: 1,
             busy_s: 50e-9,
             utilization: 1.0,
@@ -275,7 +271,7 @@ mod tests {
             granularity_s: Some(60.0),
             work: None,
         };
-        let billed = cost(&over_quantum, 3.0).unwrap();
+        let billed = cost(&one_quantum_plus_50_ns, 3.0).unwrap();
         assert_eq!(billed.billed_s, 120.0);
         assert!(billed.billed_s >= billed.wall_s);
     }
@@ -367,9 +363,6 @@ mod tests {
         );
     }
 
-    // Granularity is a whole number of seconds in `[1, 3600]`. The bill is
-    // the wall clock rounded up to that quantum, and an exact multiple is
-    // left alone.
     #[hegel::test]
     fn billing_quantum_rounds_the_wall_clock_up(tc: TestCase) {
         let (mut job, price) = draw_job(&tc);

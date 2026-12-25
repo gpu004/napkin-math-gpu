@@ -587,8 +587,8 @@ mod tests {
 
     fn near(actual: f64, expected: f64) {
         let difference = (actual - expected).abs();
-        // `∞ − ∞` is NaN. Two infinities with the same sign are the same result.
-        if difference.is_nan() {
+        let subtracted_two_infinities = difference.is_nan();
+        if subtracted_two_infinities {
             assert!(
                 actual.is_infinite()
                     && expected.is_infinite()
@@ -604,10 +604,6 @@ mod tests {
         );
     }
 
-    // Copy counts stay in `0..=100` and each copy moves at least one byte, so
-    // the bytes-versus-copies check accepts the transfer. FLOPs and bytes stay
-    // below `1e15`, where dividing by the fixture's GB/s and TFLOP/s rates
-    // cannot overflow.
     fn draw_transfer(tc: &TestCase) -> Transfer {
         let copies = tc.draw(gs::integers::<u64>().min_value(0).max_value(100));
         if copies == 0 {
@@ -627,9 +623,9 @@ mod tests {
         let workload = Workload {
             dtype: Dtype::Fp16,
             throughput: Throughput::Override(tflops),
-            flops: optional_quantity(tc, 1e15),
-            hbm_bytes: optional_quantity(tc, 1e12),
-            host_bytes: optional_quantity(tc, 1e11),
+            flops: zero_when_the_stage_is_absent(tc, 1e15),
+            hbm_bytes: zero_when_the_stage_is_absent(tc, 1e12),
+            host_bytes: zero_when_the_stage_is_absent(tc, 1e11),
             h2d: draw_transfer(tc),
             d2h: draw_transfer(tc),
             g2g: draw_transfer(tc),
@@ -639,10 +635,7 @@ mod tests {
         (workload, tflops)
     }
 
-    // A zero draw is "this stage is absent". A nonzero draw is at least one
-    // byte or one FLOP, so a ratio such as FLOPs per HBM byte cannot overflow
-    // to infinity inside the stated maxima.
-    fn optional_quantity(tc: &TestCase, max: f64) -> f64 {
+    fn zero_when_the_stage_is_absent(tc: &TestCase, max: f64) -> f64 {
         if tc.draw(gs::booleans()) {
             0.0
         } else {
@@ -1344,9 +1337,6 @@ mod tests {
         assert_eq!(unicode.parse::<GemmDims>().unwrap(), dims);
     }
 
-    // The fixture's rates are the assumptions: HBM 2000 GB/s, host copy
-    // 100 GB/s, H2D 50 GB/s at 5 μs, D2H 40 GB/s at 6 μs, G2G 300 GB/s at
-    // 3 μs, and a 5 μs launch. The override replaces the fp16 peak.
     #[hegel::test]
     fn estimate_is_the_roofline_plus_alpha_beta_copies(tc: TestCase) {
         let (workload, tflops) = draw_workload(&tc);

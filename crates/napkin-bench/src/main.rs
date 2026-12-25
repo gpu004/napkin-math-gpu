@@ -62,20 +62,15 @@ fn main() -> ExitCode {
         );
         return ExitCode::from(2);
     };
-    // `modal/bench.py --ab` passes `--evidence`: its output goes to
-    // `target/evidence/` and never becomes a profile, so it may come from edits
-    // that are not committed yet. The build rejects it as a profile all the same.
-    if !quick && !evidence && harness_commit == HarnessCommit::NotRecorded {
+    let may_become_a_profile = !quick && !evidence;
+    if may_become_a_profile && harness_commit == HarnessCommit::NotRecorded {
         eprintln!(
             "napkin-bench: only a --quick or --evidence run may be \"{harness_commit}\"; commit the harness and pass its full hash"
         );
         return ExitCode::from(2);
     }
-    // Canonical profiles must come from the Modal GPUs named in
-    // `modal/bench.py`, so a run on someone's workstation must not produce
-    // a profile that looks like one. Modal sets `MODAL_TASK_ID` in every
-    // container it starts, and nowhere else.
-    if std::env::var_os("MODAL_TASK_ID").is_none() {
+    let inside_a_modal_container = std::env::var_os("MODAL_TASK_ID").is_some();
+    if !inside_a_modal_container {
         eprintln!(
             "napkin-bench: MODAL_TASK_ID is not set; run it on Modal with `modal run modal/bench.py --gpu h100`"
         );

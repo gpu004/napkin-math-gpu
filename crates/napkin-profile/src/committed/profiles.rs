@@ -270,14 +270,16 @@ fn attach_repeats(mut profiles: Vec<Profile>, repeats_dir: &Path) -> Result<Vec<
                 .map_err(|error| format!("{}: {error}", path.display()))?;
             profile.repeats.push(repeat);
         }
-        // Repeats launched together can share a capture second; the task ID
-        // breaks the tie so the README rows do not follow read_dir order.
-        profile.repeats.sort_by(|left, right| {
-            (&left.measured.captured_at, &left.host.task_id)
-                .cmp(&(&right.measured.captured_at, &right.host.task_id))
-        });
+        sort_by_capture_second_then_task(&mut profile.repeats);
     }
     Ok(profiles)
+}
+
+fn sort_by_capture_second_then_task(repeats: &mut [Repeat]) {
+    repeats.sort_by(|left, right| {
+        (&left.measured.captured_at, &left.host.task_id)
+            .cmp(&(&right.measured.captured_at, &right.host.task_id))
+    });
 }
 
 fn load_repeat(
