@@ -2,6 +2,9 @@
 
 [![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/gpu004/napkin-math-gpu?utm_source=badge)
 
+**[Website](https://napkin-math-gpu.tusharxoxoxo.workers.dev)**: guess the answers, and run `napkin` in
+your browser.
+
 The goal of this project is to collect numbers and techniques to quickly
 estimate GPU workload performance from first principles — how long does it
 take to read 1 GB from HBM on an H100? By composing them you should be able to

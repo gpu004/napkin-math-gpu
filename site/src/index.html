@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU napkin math</title>
+<meta name="description" content="A few measured numbers, and the arithmetic to estimate how long GPU work takes.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/main.js"></script>
+</head>
+<body>
+<div class="shell">
+<nav aria-label="Main">
+  <a class="name" href="#top">gpu napkin math</a>
+  <a href="#numbers" data-keys="gn">Numbers</a>
+  <a href="#guess" data-keys="gg">Guess</a>
+  <a href="#estimate" data-keys="ge">Estimate</a>
+  <a href="#rules" data-keys="gr">Rules</a>
+  <a href="#install" data-keys="gi">Install</a>
+  <a href="https://github.com/gpu004/napkin-math-gpu" data-keys="gh">GitHub</a>
+</nav>
+<main id="top">
+  <h1>How long does it take to move 1 GB on a GPU?</h1>
+
+  <section class="stage" aria-label="Three ways to move 1 GB">
+    <div class="lanes tall" id="race"></div>
+    <div class="bar">
+      <p id="race-say" class="say">{{hbm}} inside the H100’s own memory, {{host}} from the host.</p>
+      <div class="controls"><div class="gpus" role="group" aria-label="GPU"></div><button id="race-play" hidden>play</button></div>
+    </div>
+  </section>
+
+  <p class="lead">On an H100, 1 GB from the host takes about {{ratio}} times as long as 1 GB inside the GPU’s own memory. Learn a few numbers like that and you can estimate most GPU work on a napkin, before you write any code.</p>
+
+  <section id="numbers">
+    <h2>Numbers to memorize</h2>
+    <div class="gpus picker" role="group" aria-label="GPU"></div>
+    <table>
+      <thead><tr><th scope="col"><span class="hidden">Operation</span></th><th scope="col">Latency</th><th scope="col">Throughput</th></tr></thead>
+      <tbody id="rows">{{rows}}</tbody>
+    </table>
+    <p>They have one digit so that you can remember them. Each comes from a benchmark on a real GPU. The ones marked ‡ change by more than 15% from one machine to another.</p>
+  </section>
+
+  <section id="guess">
+    <h2>Guess first</h2>
+    <p>Use the numbers above. Within 3× is a good guess.</p>
+    <div class="stage">
+      <p id="ask" class="ask">This part needs JavaScript. The same kind of problems, with solutions, are in <a href="https://github.com/gpu004/napkin-math-gpu/blob/main/PROBLEMS.md">PROBLEMS.md</a>.</p>
+      <div id="guess-game" hidden>
+        <div class="scale">
+          <div class="cells" id="guess-cells"></div>
+          <input id="guess-range" type="range" min="0" aria-label="Your guess">
+        </div>
+        <div class="ticks" id="ticks" aria-hidden="true"></div>
+        <div class="bar">
+          <p id="guess-say" class="say" aria-live="polite"></p>
+          <div class="controls"><button id="guess-check">check</button></div>
+        </div>
+        <pre id="work"></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="estimate">
+    <h2>Estimate your own</h2>
+    <p>This is the real command-line tool, running in your browser. Pick an example or edit the command.</p>
+    <div class="stage">
+      <div class="presets" id="presets" role="group" aria-label="Examples"></div>
+      <form id="cli">
+        <label for="command">$ napkin</label>
+        <textarea id="command" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="go">{{command}}</textarea>
+        <button>run</button>
+      </form>
+      <p id="cli-say" class="say"></p>
+      <div class="lanes" id="stages"></div>
+      <pre id="output" aria-live="polite">{{output}}</pre>
+    </div>
+  </section>
+
+  <section id="rules">
+    <h2>Four rules</h2>
+    <dl class="rules">
+      <div>
+        <div class="mini" aria-hidden="true"><div class="cells" data-paint="memory:8 gap:1 memory:8"></div><div class="cells" data-paint="memory:7 gap:1 memory:7 gap:1 memory:7"></div></div>
+        <dt>Count the bytes that move</dt><dd>A copy reads and writes, so it moves twice its buffer. Adding two buffers into a third moves three.</dd>
+      </div>
+      <div>
+        <div class="mini" aria-hidden="true"><div class="cells" data-paint="compute:6"></div><div class="cells" data-paint="memory:24"></div></div>
+        <dt>The slower side decides</dt><dd>A kernel does arithmetic and moves bytes at the same time. Work out both and keep the larger.</dd>
+      </div>
+      <div>
+        <div class="mini" aria-hidden="true"><div class="cells" data-paint="host:9 memory:14"></div><div class="cells" data-paint="gap:9 launch:1"></div></div>
+        <dt>Add what waits</dt><dd>Steps that wait for each other add up. If steps overlap, count only the longest.</dd>
+      </div>
+      <div>
+        <div class="mini" aria-hidden="true"><div class="cells" data-paint="faint:24"></div><div class="cells" data-paint="compute:12"></div></div>
+        <dt>Halve the headline FLOPs</dt><dd>NVIDIA’s largest numbers assume that half of the matrix is zeros. Yours probably isn’t.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section id="install">
+    <h2>Install it</h2>
+    <pre class="code">cargo install --git https://github.com/gpu004/napkin-math-gpu napkin
+napkin --help</pre>
+    <p>The benchmarks last ran on {{date}}, on GPUs rented from Modal. The <a href="https://github.com/gpu004/napkin-math-gpu#readme">README</a> says where every number comes from and how much it varies.</p>
+    <p>An estimate is a lower bound. Check it against one real run before you trust it, as in the <a href="https://github.com/gpu004/napkin-math-gpu/blob/main/VALIDATION.md">validation report</a>.</p>
+  </section>
+
+  <footer>Follows Simon Eskildsen’s <a href="https://github.com/sirupsen/napkin-math">Napkin Math</a>. Made by <a href="https://github.com/gpu004">gpu004</a>.</footer>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# Builds the website and checks that the CLI prints the same text in a browser
+# as it does natively. It does not deploy: see AGENTS.md for that.
+name: Website
+on:
+  push:
+    branches: [main, "agents/**"]
+    paths: [site/**, crates/napkin/**, crates/napkin-profile/**, profiles/**, prices/**, README.md, Cargo.lock, rust-toolchain.toml, .github/workflows/site.yml]
+  pull_request:
+    paths: [site/**, crates/napkin/**, crates/napkin-profile/**, profiles/**, prices/**, README.md, Cargo.lock, rust-toolchain.toml, .github/workflows/site.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        run: |
+          rustup toolchain install
+          rustup target add wasm32-wasip1
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node site/build.mjs
+      - run: node --test site/site.test.mjs

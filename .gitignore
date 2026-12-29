@@ -7,3 +7,5 @@ __pycache__/
 .ruff_cache/
 .blaze/
 .cursor/hooks/state/
+site/dist/
+.wrangler/
