@@ -10,6 +10,7 @@
 <link rel="preload" href="/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/main.js"></script>
+<script type="module" src="/visits.js"></script>
 </head>
 <body>
 <div class="shell">
@@ -20,7 +21,7 @@
   <a href="#estimate" data-keys="ge">Estimate</a>
   <a href="#rules" data-keys="gr">Rules</a>
   <a href="#install" data-keys="gi">Install</a>
-  <a href="https://github.com/gpu004/napkin-math-gpu" data-keys="gh">GitHub</a>
+  <a href="https://github.com/gpu004/napkin-math-gpu" data-link="github" data-keys="gh">GitHub</a>
 </nav>
 <main id="top">
   <h1>How long does it take to move 1 GB on a GPU?</h1>
@@ -49,7 +50,7 @@
     <h2>Guess first</h2>
     <p>Use the numbers above. Within 3× is a good guess.</p>
     <div class="stage">
-      <p id="ask" class="ask">This part needs JavaScript. The same kind of problems, with solutions, are in <a href="https://github.com/gpu004/napkin-math-gpu/blob/main/PROBLEMS.md">PROBLEMS.md</a>.</p>
+      <p id="ask" class="ask">This part needs JavaScript. The same kind of problems, with solutions, are in <a href="https://github.com/gpu004/napkin-math-gpu/blob/main/PROBLEMS.md" data-link="problems">PROBLEMS.md</a>.</p>
       <div id="guess-game" hidden>
         <div class="scale">
           <div class="cells" id="guess-cells"></div>
@@ -107,11 +108,11 @@
     <h2>Install it</h2>
     <pre class="code">cargo install --git https://github.com/gpu004/napkin-math-gpu napkin
 napkin --help</pre>
-    <p>The benchmarks last ran on {{date}}, on GPUs rented from Modal. The <a href="https://github.com/gpu004/napkin-math-gpu#readme">README</a> says where every number comes from and how much it varies.</p>
-    <p>An estimate is a lower bound. Check it against one real run before you trust it, as in the <a href="https://github.com/gpu004/napkin-math-gpu/blob/main/VALIDATION.md">validation report</a>.</p>
+    <p>The benchmarks last ran on {{date}}, on GPUs rented from Modal. The <a href="https://github.com/gpu004/napkin-math-gpu#readme" data-link="readme">README</a> says where every number comes from and how much it varies.</p>
+    <p>An estimate is a lower bound. Check it against one real run before you trust it, as in the <a href="https://github.com/gpu004/napkin-math-gpu/blob/main/VALIDATION.md" data-link="validation report">validation report</a>.</p>
   </section>
 
-  <footer>Follows Simon Eskildsen’s <a href="https://github.com/sirupsen/napkin-math">Napkin Math</a>. Made by <a href="https://github.com/gpu004">gpu004</a>.</footer>
+  <footer>Follows Simon Eskildsen’s <a href="https://github.com/sirupsen/napkin-math" data-link="simon's napkin math">Napkin Math</a>. Made by <a href="https://github.com/gpu004" data-link="gpu004">gpu004</a>.</footer>
 </main>
 </div>
 </body>

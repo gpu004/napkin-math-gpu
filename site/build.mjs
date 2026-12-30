@@ -57,6 +57,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);
 cpSync(`${site}src`, dist, { recursive: true });
 writeFileSync(`${dist}/napkin.wasm`, wasm);
+cpSync(`${site}node_modules/posthog-js/dist/module.no-external.js`, `${dist}/posthog.js`);
 writeFileSync(`${dist}/answers.js`, `export const answers = ${JSON.stringify(answers, null, 1)};\n`);
 const page = readFileSync(`${site}src/index.html`, "utf8").replace(/\{\{(\w+)\}\}/g, (_, name) => {
   if (!(name in values)) throw new Error(`index.html asks for {{${name}}}, which build.mjs does not define`);

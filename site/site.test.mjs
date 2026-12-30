@@ -61,3 +61,10 @@ test("guesses are shown with one digit and the right unit", () => {
   assert.equal(formatSeconds(4.2e-4), "400 μs");
   assert.equal(formatSeconds(8.7), "9 s");
 });
+
+test("every outbound link has a name to count it by", () => {
+  const links = `${read("src/index.html")}`.match(/<a [^>]*href="(?:https?:|mailto:)[^>]*>/g);
+  const names = links.map((link) => link.match(/data-link="([^"]+)"/)?.[1]);
+  assert.ok(names.every(Boolean), links.join("\n"));
+  assert.equal(new Set(names).size, names.length);
+});

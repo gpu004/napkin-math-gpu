@@ -9,3 +9,4 @@ __pycache__/
 .cursor/hooks/state/
 site/dist/
 .wrangler/
+node_modules/

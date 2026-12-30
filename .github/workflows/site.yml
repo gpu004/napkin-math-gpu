@@ -24,5 +24,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: npm ci --ignore-scripts --prefix site
       - run: node site/build.mjs
-      - run: node --test site/site.test.mjs
+      - run: node --test site/*.test.mjs

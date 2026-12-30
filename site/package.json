@@ -1,0 +1,15 @@
+{
+  "name": "napkin-math-gpu-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "posthog-js": "^1.467.5"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}
